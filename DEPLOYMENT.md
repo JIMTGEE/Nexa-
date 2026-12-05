@@ -29,7 +29,7 @@ Do not run schema changes against production until they have been reviewed and t
 
 ## 2. Deploy the frontend to Render
 
-The root `.render.yaml` defines a static site named `nexaura`, runs `npm ci && npm run build`, publishes `dist`, and rewrites client-side routes to `index.html` for React Router.
+The root `.render.yaml` defines a static site named `nexa`, runs `npm ci && npm run build`, publishes `dist`, and rewrites client-side routes to `index.html` for React Router.
 
 1. Push this repository to GitHub and make sure the intended branch contains the deployment files.
 2. In Render, choose **New → Blueprint**, connect `JIMTGEE/Nexa-`, and select the branch to deploy. Alternatively, create a Static Site manually using the same build command and publish directory.
