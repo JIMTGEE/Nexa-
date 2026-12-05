@@ -1,6 +1,6 @@
-# Nexaura
+# Nexa 
 
-MVP of Nexaura, an all-in-one chat, music, games and learning app (formerly the Neon Horizons prototype). See [ARCHITECTURE.md](ARCHITECTURE.md) for the product and technical plan.
+MVP of Nexa, an all-in-one chat, music, games and learning app (formerly the Neon Horizons prototype). See [ARCHITECTURE.md](ARCHITECTURE.md) for the product and technical plan.
 
 React + TypeScript + Vite frontend on Supabase. This repo implements the chat vertical slice from the plan; Music, Games and Learn are placeholders.
 
