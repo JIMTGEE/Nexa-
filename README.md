@@ -1,8 +1,8 @@
-# Nexaura
+# Nexa
 
-MVP of Nexaura, an all-in-one chat, music, games and learning app (formerly the Neon Horizons prototype). See [ARCHITECTURE.md](ARCHITECTURE.md) for the product and technical plan.
+MVP of Nexa, an all-in-one chat, music, games and learning app (formerly the Neon Horizons prototype). See [ARCHITECTURE.md](ARCHITECTURE.md) for the product and technical plan.
 
-React + TypeScript + Vite frontend on Supabase. This repo implements the chat vertical slice; Music, Games and Learn are placeholders.
+React + TypeScript + Vite frontend on Supabase. This repo implements the chat, games and learning vertical slices from the plan; Music is still a placeholder.
 
 ## Run locally
 
@@ -26,10 +26,10 @@ Deployment configuration for Render Static Sites and Supabase is in [DEPLOYMENT.
 
 ## Built
 
-Email sign-up/in, protected routes, accessible responsive shell, direct chat with optimistic send, retry without duplicates, cursor pagination, realtime updates, block, and RLS on every table.
+Email sign-up/in, protected routes, accessible responsive shell, direct chat with optimistic send, retry without duplicates, cursor pagination, realtime updates, block, and RLS on every table. One game (Goal Rush: a 10-shot timing game, scores private per player, rate-limited server-side). Two lessons (Twi greetings, French basics) with Back/Next navigation and resume-where-you-left-off progress.
 
 ## Not built yet
 
-Account deletion (needs an Edge Function with the service role), report UI (`reportUser` service exists), RLS tests, Playwright flows, music, game, lessons, moderation console, rate limiting, and additional production hardening.
+Music catalog and player, account deletion (needs an Edge Function with the service role), report UI (`reportUser` service exists), RLS tests, Playwright flows, moderation console, and reconnect catch-up for missed realtime events. Calls and payments are out of scope for the MVP — see ARCHITECTURE.md section 2.
 
 Keep every Supabase call inside `src/services`, and never put a service-role key in the frontend.

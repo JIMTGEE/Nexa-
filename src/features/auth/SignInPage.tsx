@@ -28,7 +28,7 @@ export default function SignInPage() {
 
   return (
     <main className="auth">
-      <h1>Nexaura</h1>
+      <h1>Nexa</h1>
       <p>Chat, listen, play and learn in one place.</p>
       <form onSubmit={onSubmit}>
         {creating && (

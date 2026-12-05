@@ -38,4 +38,13 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .theirs { justify-self: start; background: var(--surface); border: 1px solid var(--line); }
 .composer { display: flex; gap: .5rem; position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); background: var(--bg); padding: .5rem 0; }
 .composer input { flex: 1; }
+.goalrush-track { position: relative; height: 2.75rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin: 1rem 0; overflow: hidden; }
+.goalrush-zone { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--gold) 35%, transparent); border-left: 2px solid var(--gold); border-right: 2px solid var(--gold); }
+.goalrush-ball { position: absolute; top: 50%; width: 1.25rem; height: 1.25rem; margin-left: -0.625rem; transform: translateY(-50%); background: var(--violet); border-radius: 50%; transition: left 60ms linear; }
+.lesson-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.5rem 1.25rem; margin: 1rem 0; text-align: center; }
+.lesson-term { font-size: 1.5rem; font-weight: 800; margin: 0 0 .35rem; }
+.lesson-translation { color: var(--gold); font-weight: 600; margin: 0 0 .5rem; }
+.lesson-example { color: var(--muted); font-size: .9rem; margin: 0; }
+.lesson-nav { display: flex; gap: .75rem; }
+.lesson-nav button { flex: 1; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

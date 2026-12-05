@@ -7,6 +7,10 @@ import SettingsPage from '../features/settings/SettingsPage';
 
 const ChatsPage = lazy(() => import('../features/chat/ChatsPage'));
 const ConversationPage = lazy(() => import('../features/chat/ConversationPage'));
+const GamesPage = lazy(() => import('../features/games/GamesPage'));
+const GoalRush = lazy(() => import('../features/games/GoalRush'));
+const LearnPage = lazy(() => import('../features/learn/LearnPage'));
+const LessonPage = lazy(() => import('../features/learn/LessonPage'));
 
 const TABS = [
   ['/', 'Home'], ['/chats', 'Chats'], ['/music', 'Music'],
@@ -42,8 +46,10 @@ export default function App() {
             <Route path="chats" element={<ChatsPage />} />
             <Route path="chats/:id" element={<ConversationPage />} />
             <Route path="music" element={<ComingSoon title="Music">Curated, licensed tracks arrive in the next slice. Nothing plays until rights are documented for each track.</ComingSoon>} />
-            <Route path="games" element={<ComingSoon title="Games">One lightweight game with saved scores is planned for the MVP.</ComingSoon>} />
-            <Route path="learn" element={<ComingSoon title="Learn">A small set of lessons with resume state is planned for the MVP.</ComingSoon>} />
+            <Route path="games" element={<GamesPage />} />
+            <Route path="games/goal-rush" element={<GoalRush />} />
+            <Route path="learn" element={<LearnPage />} />
+            <Route path="learn/:slug" element={<LessonPage />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,10 +1,10 @@
 # Nexaura — Product & Technical Architecture
 
-> **Working product name:** Nexaura — a connected social entertainment and learning app.
+> **Working product name:** Nexa (this plan was written under an earlier working name, Nexaura; mentions of "Nexaura" below are historical).
 >
-> **Repository:** `JIMTGEE/neon-horizons` (the product name in this plan is Nexaura; the repository itself has not been renamed).
+> **Repository:** `JIMTGEE/Nexa-` (renamed from `neon-horizons`, then `Nexaura-`).
 >
-> **Status:** Architecture and phased delivery plan. This document does not claim that the features below are already implemented.
+> **Status:** Architecture and phased delivery plan. The chat vertical slice, one lightweight game (Goal Rush) and a small set of lessons are implemented; see README.md for the current built/not-built list. This document does not otherwise claim that the features below are already implemented.
 
 ## 1. Product vision
 
@@ -315,4 +315,4 @@ Before implementation, confirm:
 
 ---
 
-**Naming note:** Nexaura is a proposed working name, not a claim of trademark or domain availability. The GitHub repository currently remains `JIMTGEE/neon-horizons`; repository renaming is a separate GitHub operation and should follow confirmation of the final name.
+**Naming note:** Nexa is the current working name; it is not a claim of trademark or domain availability — that check from section 14 is still open. The GitHub repository is `JIMTGEE/Nexa-`.
