@@ -4,7 +4,7 @@
 >
 > **Repository:** `JIMTGEE/Nexa-` (renamed from `neon-horizons`, then `Nexaura-`).
 >
-> **Status:** Architecture and phased delivery plan. The chat vertical slice, one lightweight game (Goal Rush) and a small set of lessons are implemented; see README.md for the current built/not-built list. This document does not otherwise claim that the features below are already implemented.
+> **Status:** Architecture and phased delivery plan. The chat vertical slice, one lightweight game (Goal Rush), a small set of lessons, and the music catalog/player are implemented; see README.md for the current built/not-built list. This document does not otherwise claim that the features below are already implemented.
 
 ## 1. Product vision
 

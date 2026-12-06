@@ -26,10 +26,10 @@ Deployment configuration for Render Static Sites and Supabase is in [DEPLOYMENT.
 
 ## Built
 
-Email sign-up/in, protected routes, accessible responsive shell, direct chat with optimistic send, retry without duplicates, cursor pagination, realtime updates, block, and RLS on every table. One game (Goal Rush: a 10-shot timing game, scores private per player, rate-limited server-side). Two lessons (Twi greetings, French basics) with Back/Next navigation and resume-where-you-left-off progress.
+Email sign-up/in, protected routes, accessible responsive shell, direct chat with optimistic send, retry without duplicates, cursor pagination, realtime updates, block, and RLS on every table. One game (Goal Rush: a 10-shot timing game, scores private per player, rate-limited server-side). Two lessons (Twi greetings, French basics) with Back/Next navigation and resume-where-you-left-off progress. Music catalog and playlists, played through one shared app-wide player (now-playing bar with play/pause/seek/next/prev) so only one track can ever play at once — seeded with placeholder demo audio, since nothing with undocumented rights is shown to the app at all (enforced by RLS, not just the UI). Tab bar icons, loading skeletons, and a wider layout on tablet/desktop.
 
 ## Not built yet
 
-Music catalog and player, account deletion (needs an Edge Function with the service role), report UI (`reportUser` service exists), RLS tests, Playwright flows, moderation console, and reconnect catch-up for missed realtime events. Calls and payments are out of scope for the MVP — see ARCHITECTURE.md section 2.
+Real licensed tracks (the catalog ships empty of anything but demo audio until someone sets `rights_status` on real rows), account deletion (needs an Edge Function with the service role), report UI (`reportUser` service exists), profile editing, RLS tests, Playwright flows, moderation console, and reconnect catch-up for missed realtime events. Calls and payments are out of scope for the MVP — see ARCHITECTURE.md section 2.
 
 Keep every Supabase call inside `src/services`, and never put a service-role key in the frontend.

@@ -1,7 +1,10 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes } from 'react-router-dom';
+import { GraduationCap, Home as HomeIcon, Gamepad2, MessageCircle, Music as MusicIcon, Settings as SettingsIcon } from 'lucide-react';
 import { AuthProvider, useAuth } from './AuthProvider';
+import { PlayerProvider } from './PlayerProvider';
 import ComingSoon from '../components/ComingSoon';
+import NowPlayingBar from '../components/NowPlayingBar';
 import SignInPage from '../features/auth/SignInPage';
 import SettingsPage from '../features/settings/SettingsPage';
 
@@ -11,10 +14,12 @@ const GamesPage = lazy(() => import('../features/games/GamesPage'));
 const GoalRush = lazy(() => import('../features/games/GoalRush'));
 const LearnPage = lazy(() => import('../features/learn/LearnPage'));
 const LessonPage = lazy(() => import('../features/learn/LessonPage'));
+const MusicPage = lazy(() => import('../features/music/MusicPage'));
+const PlaylistPage = lazy(() => import('../features/music/PlaylistPage'));
 
 const TABS = [
-  ['/', 'Home'], ['/chats', 'Chats'], ['/music', 'Music'],
-  ['/games', 'Games'], ['/learn', 'Learn'], ['/settings', 'Settings'],
+  ['/', 'Home', HomeIcon], ['/chats', 'Chats', MessageCircle], ['/music', 'Music', MusicIcon],
+  ['/games', 'Games', Gamepad2], ['/learn', 'Learn', GraduationCap], ['/settings', 'Settings', SettingsIcon],
 ] as const;
 
 function Shell() {
@@ -22,16 +27,20 @@ function Shell() {
   if (loading) return <p className="status" role="status">Loading…</p>;
   if (!session) return <Navigate to="/sign-in" replace />;
   return (
-    <>
+    <PlayerProvider>
       <main id="main">
         <Suspense fallback={<p className="status" role="status">Loading…</p>}><Outlet /></Suspense>
       </main>
+      <NowPlayingBar />
       <nav aria-label="Main" className="tabs">
-        {TABS.map(([to, label]) => (
-          <NavLink key={to} to={to} end={to === '/'}>{label}</NavLink>
+        {TABS.map(([to, label, Icon]) => (
+          <NavLink key={to} to={to} end={to === '/'}>
+            <Icon aria-hidden="true" size={22} strokeWidth={2} />
+            <span>{label}</span>
+          </NavLink>
         ))}
       </nav>
-    </>
+    </PlayerProvider>
   );
 }
 
@@ -45,7 +54,8 @@ export default function App() {
             <Route index element={<ComingSoon title="Home">Your chats, music, games and lessons will show up here.</ComingSoon>} />
             <Route path="chats" element={<ChatsPage />} />
             <Route path="chats/:id" element={<ConversationPage />} />
-            <Route path="music" element={<ComingSoon title="Music">Curated, licensed tracks arrive in the next slice. Nothing plays until rights are documented for each track.</ComingSoon>} />
+            <Route path="music" element={<MusicPage />} />
+            <Route path="music/playlists/:id" element={<PlaylistPage />} />
             <Route path="games" element={<GamesPage />} />
             <Route path="games/goal-rush" element={<GoalRush />} />
             <Route path="learn" element={<LearnPage />} />
