@@ -2,10 +2,17 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../app/AuthProvider';
 import { messageBody } from '../../lib/validation';
-import { blockUser, listMessages, sendMessage, subscribeToMessages, type Message } from '../../services/chat';
+import { blockUser, listMessages, reportUser, sendMessage, subscribeToMessages, type Message } from '../../services/chat';
 
 type Item = Message & { status?: 'sending' | 'failed' };
 const fromServer = (m: Message): Item => ({ ...m, status: undefined });
+
+const REPORT_CATEGORIES = [
+  ['harassment', 'Harassment or bullying'],
+  ['spam', 'Spam or scam'],
+  ['inappropriate_content', 'Inappropriate content'],
+  ['other', 'Something else'],
+] as const;
 
 export default function ConversationPage() {
   const { id = '' } = useParams();
@@ -16,6 +23,12 @@ export default function ConversationPage() {
   const [hasMore, setHasMore] = useState(false);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportCategory, setReportCategory] = useState('');
+  const [reportDescription, setReportDescription] = useState('');
+  const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [reportSent, setReportSent] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
   const endRef = useRef<HTMLLIElement>(null);
 
   // Merge by id, so realtime echoes, retries and optimistic rows never duplicate.
@@ -67,13 +80,58 @@ export default function ConversationPage() {
     try { await blockUser(me, otherId); navigate('/chats'); } catch { setError('Could not block this person.'); }
   }
 
+  async function submitReport(e: FormEvent) {
+    e.preventDefault();
+    if (!otherId || !reportCategory) return;
+    setReportSubmitting(true); setReportError(null);
+    try {
+      await reportUser(me, otherId, reportCategory, reportDescription);
+      setReportSent(true); setReportOpen(false); setReportCategory(''); setReportDescription('');
+    } catch {
+      setReportError('Could not send the report — try again.');
+    } finally {
+      setReportSubmitting(false);
+    }
+  }
+
   return (
     <section className="convo">
       <header>
         <h1>{name ?? 'Conversation'}</h1>
-        {otherId && <button onClick={() => void block()}>Block</button>}
+        {otherId && (
+          <div className="convo-actions">
+            <button onClick={() => { setReportOpen((o) => !o); setReportSent(false); }}>Report</button>
+            <button onClick={() => void block()}>Block</button>
+          </div>
+        )}
       </header>
       {error && <p role="alert" className="error">{error}</p>}
+      {reportSent && <p role="status" className="notice">Report sent. Thanks for letting us know.</p>}
+      {reportOpen && (
+        <form onSubmit={(e) => void submitReport(e)} className="report-form">
+          <label>Reason
+            <select value={reportCategory} onChange={(e) => setReportCategory(e.target.value)} required>
+              <option value="" disabled>Choose a reason</option>
+              {REPORT_CATEGORIES.map(([value, categoryLabel]) => (
+                <option key={value} value={value}>{categoryLabel}</option>
+              ))}
+            </select>
+          </label>
+          <label>Details (optional)
+            <textarea
+              value={reportDescription} maxLength={1000} rows={3}
+              onChange={(e) => setReportDescription(e.target.value)}
+            />
+          </label>
+          {reportError && <p role="alert" className="error">{reportError}</p>}
+          <div className="report-form-actions">
+            <button type="button" onClick={() => setReportOpen(false)}>Cancel</button>
+            <button className="primary" disabled={reportSubmitting || !reportCategory}>
+              {reportSubmitting ? 'Sending…' : 'Send report'}
+            </button>
+          </div>
+        </form>
+      )}
       {hasMore && <button onClick={() => void loadEarlier()}>Load earlier messages</button>}
       <ol className="messages" role="log" aria-live="polite" aria-label="Messages">
         {items.map((m) => (

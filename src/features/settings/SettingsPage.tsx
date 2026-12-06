@@ -1,11 +1,96 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../app/AuthProvider';
 import { signOut } from '../../services/auth';
+import { deleteAccount, getMyProfile, updateDisplayName } from '../../services/account';
+
+type SaveState = 'idle' | 'saving' | 'saved' | 'error';
+type DeleteState = 'idle' | 'confirming' | 'deleting' | 'error';
 
 export default function SettingsPage() {
+  const me = useAuth().session!.user.id;
+  const navigate = useNavigate();
+  const [name, setName] = useState('');
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [deleteState, setDeleteState] = useState<DeleteState>('idle');
+
+  useEffect(() => {
+    let active = true;
+    getMyProfile(me)
+      .then((p) => { if (active) { setName(p.display_name); setLoaded(true); } })
+      .catch(() => active && setLoadError('Could not load your profile.'));
+    return () => { active = false; };
+  }, [me]);
+
+  async function saveProfile(e: FormEvent) {
+    e.preventDefault();
+    setSaveState('saving');
+    try { await updateDisplayName(me, name); setSaveState('saved'); }
+    catch { setSaveState('error'); }
+  }
+
+  async function confirmDelete() {
+    setDeleteState('deleting');
+    try {
+      await deleteAccount();
+      await signOut();
+      navigate('/sign-in', { replace: true });
+    } catch {
+      setDeleteState('error');
+    }
+  }
+
   return (
     <section>
       <h1>Settings</h1>
-      <p className="empty">Profile, privacy and account deletion will live here. Deletion needs a trusted Edge Function and is not built yet.</p>
+
+      <h2>Profile</h2>
+      {loadError && <p role="alert" className="error">{loadError}</p>}
+      {loaded && (
+        <form onSubmit={(e) => void saveProfile(e)}>
+          <label>Display name
+            <input
+              value={name} maxLength={40} required
+              onChange={(e) => { setName(e.target.value); setSaveState('idle'); }}
+            />
+          </label>
+          {saveState === 'saved' && <p role="status" className="notice">Saved.</p>}
+          {saveState === 'error' && <p role="alert" className="error">Could not save — try again.</p>}
+          <button className="primary" disabled={saveState === 'saving'}>
+            {saveState === 'saving' ? 'Saving…' : 'Save'}
+          </button>
+        </form>
+      )}
+
+      <h2>Session</h2>
       <button onClick={() => void signOut()}>Sign out</button>
+
+      <h2>Account</h2>
+      <p className="empty">
+        Deleting your account removes your profile, messages, blocks, game scores and lesson
+        progress. This can’t be undone.
+      </p>
+      {deleteState === 'error' && (
+        <p role="alert" className="error">Could not delete your account. Try again in a moment.</p>
+      )}
+      {deleteState === 'confirming' ? (
+        <div className="confirm-row">
+          <span>Delete your account for good?</span>
+          <button className="danger" disabled={deleteState !== 'confirming'} onClick={() => void confirmDelete()}>
+            Yes, delete it
+          </button>
+          <button onClick={() => setDeleteState('idle')}>Cancel</button>
+        </div>
+      ) : (
+        <button
+          className="danger" disabled={deleteState === 'deleting'}
+          onClick={() => setDeleteState('confirming')}
+        >
+          {deleteState === 'deleting' ? 'Deleting…' : 'Delete my account'}
+        </button>
+      )}
     </section>
   );
 }

@@ -20,7 +20,14 @@ This repository deploys the Vite/React frontend as a Render Static Site and uses
    ```
 
 5. In Supabase Project Settings, copy the project URL and the **anon/public** client key. Never use the `service_role` key in this frontend or in Render's public build environment.
-6. Configure Supabase Auth URL settings after Render provides the deployed URL:
+6. Deploy the `delete-account` Edge Function, which account deletion in Settings depends on:
+
+   ```sh
+   supabase functions deploy delete-account
+   ```
+
+   No extra secrets to set — `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are provided to every Edge Function automatically. Leave JWT verification on its default (enabled); the function relies on the platform rejecting an unauthenticated request before its own code runs.
+7. Configure Supabase Auth URL settings after Render provides the deployed URL:
    - Site URL: the production Render URL.
    - Redirect URLs: include the production URL and any explicitly used staging/preview URLs.
    - Keep local development URLs only as needed.
@@ -64,6 +71,7 @@ For local Supabase development, start the local stack with the Supabase CLI and 
 - Verify Supabase Auth site/redirect URLs match the deployed environment.
 - Confirm Render has only the project URL and anon/public key, not privileged credentials.
 - Test direct navigation/reload on a nested app route, authentication, chat, realtime reconnect, and sign-out.
+- Test reporting a user from a conversation, and — on a throwaway test account — deleting the account; confirm its row disappears from `profiles` and the `delete-account` function is reachable before relying on it.
 - Review Render build logs and Supabase logs for errors; do not share logs containing credentials or personal data.
 - Configure a custom domain and update Supabase Auth URLs only after DNS/HTTPS is working.
 
