@@ -3,9 +3,9 @@ import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes } from 'react-r
 import { GraduationCap, Home as HomeIcon, Gamepad2, MessageCircle, Music as MusicIcon, Settings as SettingsIcon } from 'lucide-react';
 import { AuthProvider, useAuth } from './AuthProvider';
 import { PlayerProvider } from './PlayerProvider';
-import ComingSoon from '../components/ComingSoon';
 import NowPlayingBar from '../components/NowPlayingBar';
 import SignInPage from '../features/auth/SignInPage';
+import HomePage from '../features/home/HomePage';
 import SettingsPage from '../features/settings/SettingsPage';
 
 const ChatsPage = lazy(() => import('../features/chat/ChatsPage'));
@@ -51,7 +51,7 @@ export default function App() {
         <Routes>
           <Route path="/sign-in" element={<SignInPage />} />
           <Route element={<Shell />}>
-            <Route index element={<ComingSoon title="Home">Your chats, music, games and lessons will show up here.</ComingSoon>} />
+            <Route index element={<HomePage />} />
             <Route path="chats" element={<ChatsPage />} />
             <Route path="chats/:id" element={<ConversationPage />} />
             <Route path="music" element={<MusicPage />} />

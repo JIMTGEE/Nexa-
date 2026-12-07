@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { MessageCircle } from 'lucide-react';
 import { useAuth } from '../../app/AuthProvider';
 import { listConversations, searchPeople, startConversation, type ConversationSummary, type Person } from '../../services/chat';
 
@@ -24,7 +25,10 @@ export default function ChatsPage() {
 
   return (
     <section>
-      <h1>Chats</h1>
+      <div className="page-head">
+        <span className="icon-badge" aria-hidden="true"><MessageCircle size={20} /></span>
+        <h1>Chats</h1>
+      </div>
       {error && <p role="alert" className="error">{error}</p>}
       <label>Find someone by name
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} />

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { GraduationCap } from 'lucide-react';
 import { listLessons, type LessonSummary } from '../../services/learn';
 
 export default function LearnPage() {
@@ -14,7 +15,10 @@ export default function LearnPage() {
 
   return (
     <section>
-      <h1>Learn</h1>
+      <div className="page-head">
+        <span className="icon-badge" aria-hidden="true"><GraduationCap size={20} /></span>
+        <h1>Learn</h1>
+      </div>
       {error && <p role="alert" className="error">{error}</p>}
       {lessons === null ? (
         <p role="status" className="status">Loading…</p>

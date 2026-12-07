@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Settings as SettingsIcon } from 'lucide-react';
 import { useAuth } from '../../app/AuthProvider';
 import { signOut } from '../../services/auth';
 import { deleteAccount, getMyProfile, updateDisplayName } from '../../services/account';
@@ -44,7 +45,10 @@ export default function SettingsPage() {
 
   return (
     <section>
-      <h1>Settings</h1>
+      <div className="page-head">
+        <span className="icon-badge" aria-hidden="true"><SettingsIcon size={20} /></span>
+        <h1>Settings</h1>
+      </div>
 
       <h2>Profile</h2>
       {loadError && <p role="alert" className="error">{loadError}</p>}

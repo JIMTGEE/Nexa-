@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Play } from 'lucide-react';
+import { Music as MusicIcon, Play } from 'lucide-react';
 import { usePlayer } from '../../app/PlayerProvider';
 import { listPlaylists, listTracks, type PlaylistSummary, type Track } from '../../services/music';
 
@@ -20,7 +20,10 @@ export default function MusicPage() {
 
   return (
     <section>
-      <h1>Music</h1>
+      <div className="page-head">
+        <span className="icon-badge" aria-hidden="true"><MusicIcon size={20} /></span>
+        <h1>Music</h1>
+      </div>
       <p className="empty">Nothing plays here until a track's rights are documented — this catalog is placeholder demo audio for now.</p>
       {error && <p role="alert" className="error">{error}</p>}
 

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Pause, Play, SkipBack, SkipForward } from 'lucide-react';
 import { usePlayer } from '../app/PlayerProvider';
 
 function fmt(seconds: number): string {
@@ -21,18 +22,21 @@ export default function NowPlayingBar() {
 
   if (!track) return null;
 
+  const progress = duration > 0 ? Math.min(100, (position / duration) * 100) : 0;
+
   return (
     <div className="now-playing" role="region" aria-label="Now playing">
+      <div className="now-playing-progress" style={{ width: `${progress}%` }} aria-hidden="true" />
       <div className="now-playing-info">
         <p className="now-playing-title">{track.title}</p>
         <p className="now-playing-artist">{track.artist_name}</p>
       </div>
       <div className="now-playing-controls">
-        <button className="link" aria-label="Previous track" onClick={prev}>⏮</button>
+        <button className="icon-btn" aria-label="Previous track" onClick={prev}><SkipBack aria-hidden="true" size={18} /></button>
         <button className="primary now-playing-toggle" aria-label={isPlaying ? 'Pause' : 'Play'} onClick={togglePlay}>
-          {isPlaying ? '⏸' : '▶'}
+          {isPlaying ? <Pause aria-hidden="true" size={18} /> : <Play aria-hidden="true" size={18} />}
         </button>
-        <button className="link" aria-label="Next track" onClick={next}>⏭</button>
+        <button className="icon-btn" aria-label="Next track" onClick={next}><SkipForward aria-hidden="true" size={18} /></button>
       </div>
       <div className="now-playing-scrub">
         <span aria-hidden="true">{fmt(position)}</span>
