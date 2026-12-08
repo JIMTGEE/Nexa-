@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Settings as SettingsIcon } from 'lucide-react';
 import { useAuth } from '../../app/AuthProvider';
 import { signOut } from '../../services/auth';
@@ -67,14 +67,15 @@ export default function SettingsPage() {
           </button>
         </form>
       )}
+      <Link to={`/profile/${me}`} className="link">View your public profile</Link>
 
       <h2>Session</h2>
       <button onClick={() => void signOut()}>Sign out</button>
 
       <h2>Account</h2>
       <p className="empty">
-        Deleting your account removes your profile, messages, blocks, game scores and lesson
-        progress. This can’t be undone.
+        Deleting your account removes your profile, messages, blocks, game scores, lesson
+        progress, posts, comments, likes and follows. This can’t be undone.
       </p>
       {deleteState === 'error' && (
         <p role="alert" className="error">Could not delete your account. Try again in a moment.</p>

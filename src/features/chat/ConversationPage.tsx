@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../app/AuthProvider';
 import { messageBody } from '../../lib/validation';
 import { blockUser, listMessages, reportUser, sendMessage, subscribeToMessages, type Message } from '../../services/chat';
@@ -97,7 +97,7 @@ export default function ConversationPage() {
   return (
     <section className="convo">
       <header>
-        <h1>{name ?? 'Conversation'}</h1>
+        <h1>{otherId ? <Link to={`/profile/${otherId}`} className="convo-title-link">{name ?? 'Conversation'}</Link> : (name ?? 'Conversation')}</h1>
         {otherId && (
           <div className="convo-actions">
             <button onClick={() => { setReportOpen((o) => !o); setReportSent(false); }}>Report</button>

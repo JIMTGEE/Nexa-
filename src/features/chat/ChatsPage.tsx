@@ -35,7 +35,12 @@ export default function ChatsPage() {
       </label>
       {people.length > 0 && (
         <ul className="list">
-          {people.map((p) => <li key={p.id}><button onClick={() => void open(p)}>Message {p.display_name}</button></li>)}
+          {people.map((p) => (
+            <li key={p.id} className="person-row">
+              <Link to={`/profile/${p.id}`} className="person-name">{p.display_name}</Link>
+              <button onClick={() => void open(p)}>Message</button>
+            </li>
+          ))}
         </ul>
       )}
       {convos === null ? <p role="status" className="status">Loading…</p>

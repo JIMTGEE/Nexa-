@@ -1,39 +1,164 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Gamepad2, GraduationCap, MessageCircle, Music } from 'lucide-react';
+import { Heart, MessageCircle, Send } from 'lucide-react';
 import { useAuth } from '../../app/AuthProvider';
-import { getMyProfile } from '../../services/account';
+import {
+  addComment, createPost, likePost, listComments, listFeed, unlikePost,
+  type Comment, type FeedPost,
+} from '../../services/social';
 
-const SECTIONS = [
-  { to: '/chats', label: 'Chats', desc: 'Pick up where you left off', icon: MessageCircle },
-  { to: '/music', label: 'Music', desc: 'Your playlists and the full catalog', icon: Music },
-  { to: '/games', label: 'Games', desc: 'A quick round of Goal Rush', icon: Gamepad2 },
-  { to: '/learn', label: 'Learn', desc: 'Keep a lesson streak going', icon: GraduationCap },
-] as const;
+function timeAgo(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h`;
+  return `${Math.floor(hours / 24)}d`;
+}
 
 export default function HomePage() {
   const me = useAuth().session!.user.id;
-  const [name, setName] = useState<string | null>(null);
+  const [posts, setPosts] = useState<FeedPost[] | null>(null);
+  const [content, setContent] = useState('');
+  const [posting, setPosting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    getMyProfile(me).then((p) => { if (active) setName(p.display_name); }).catch(() => {});
-    return () => { active = false; };
-  }, [me]);
+  async function loadFeed() {
+    try { setPosts(await listFeed()); } catch { setError('Could not load the feed.'); }
+  }
+  useEffect(() => { void loadFeed(); }, []);
+
+  async function onPost(e: FormEvent) {
+    e.preventDefault();
+    setPosting(true); setError(null);
+    try { await createPost(me, content); setContent(''); await loadFeed(); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Could not post. Try again in a few seconds.'); }
+    finally { setPosting(false); }
+  }
+
+  function toggleLike(post: FeedPost) {
+    setPosts((prev) => prev?.map((p) => (p.post_id === post.post_id
+      ? { ...p, liked_by_me: !p.liked_by_me, like_count: p.like_count + (p.liked_by_me ? -1 : 1) }
+      : p)) ?? prev);
+    const action = post.liked_by_me ? unlikePost(post.post_id, me) : likePost(post.post_id, me);
+    void action.catch(() => void loadFeed());
+  }
+
+  function bumpCommentCount(postId: string) {
+    setPosts((prev) => prev?.map((p) => (p.post_id === postId ? { ...p, comment_count: p.comment_count + 1 } : p)) ?? prev);
+  }
 
   return (
     <section>
-      <h1 className="home-greeting">{name ? `Hey ${name}` : 'Welcome back'}</h1>
-      <p className="home-sub">Everything you need is one tap away.</p>
-      <div className="home-grid">
-        {SECTIONS.map(({ to, label, desc, icon: Icon }) => (
-          <Link key={to} to={to} className="home-card">
-            <span className="icon-badge" aria-hidden="true"><Icon size={22} /></span>
-            <h3>{label}</h3>
-            <p>{desc}</p>
-          </Link>
-        ))}
-      </div>
+      <p className="home-sub">What's on your mind?</p>
+
+      <form className="composer-card" onSubmit={onPost}>
+        <textarea
+          value={content} onChange={(e) => setContent(e.target.value)} maxLength={1000}
+          placeholder="Share something with Nexa…" aria-label="Write a post" required
+        />
+        {error && <p role="alert" className="error">{error}</p>}
+        <div className="composer-actions">
+          <button className="primary" disabled={posting || content.trim().length === 0}>
+            {posting && <span className="spinner" aria-hidden="true" />}
+            Post
+          </button>
+        </div>
+      </form>
+
+      {posts === null ? (
+        <p role="status" className="status">Loading…</p>
+      ) : posts.length === 0 ? (
+        <p className="empty">No posts yet — be the first to share something.</p>
+      ) : (
+        <ul className="feed">
+          {posts.map((post) => (
+            <PostCard key={post.post_id} post={post} me={me} onToggleLike={toggleLike} onCommentAdded={bumpCommentCount} />
+          ))}
+        </ul>
+      )}
     </section>
+  );
+}
+
+function PostCard({
+  post, me, onToggleLike, onCommentAdded,
+}: {
+  post: FeedPost; me: string; onToggleLike: (p: FeedPost) => void; onCommentAdded: (postId: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [comments, setComments] = useState<Comment[] | null>(null);
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+
+  async function toggleOpen() {
+    const next = !open;
+    setOpen(next);
+    if (next && comments === null) {
+      try { setComments(await listComments(post.post_id)); } catch { setComments([]); }
+    }
+  }
+
+  async function onComment(e: FormEvent) {
+    e.preventDefault();
+    if (draft.trim().length === 0) return;
+    setSending(true);
+    try {
+      await addComment(post.post_id, me, draft);
+      setDraft('');
+      setComments(await listComments(post.post_id));
+      onCommentAdded(post.post_id);
+    } catch { /* keep the draft so the user can retry */ }
+    finally { setSending(false); }
+  }
+
+  return (
+    <li className="post-card">
+      <div className="post-head">
+        <span className="post-avatar" aria-hidden="true">{post.author_name.charAt(0).toUpperCase()}</span>
+        <div>
+          <Link to={`/profile/${post.author_id}`} className="post-author">{post.author_name}</Link>
+          <p className="post-time">{timeAgo(post.created_at)}</p>
+        </div>
+      </div>
+      <p className="post-content">{post.content}</p>
+      <div className="post-actions">
+        <button
+          className={`post-action${post.liked_by_me ? ' liked' : ''}`} aria-pressed={post.liked_by_me}
+          onClick={() => onToggleLike(post)}
+        >
+          <Heart aria-hidden="true" size={18} /> {post.like_count}
+        </button>
+        <button className="post-action" aria-expanded={open} onClick={() => void toggleOpen()}>
+          <MessageCircle aria-hidden="true" size={18} /> {post.comment_count}
+        </button>
+      </div>
+      {open && (
+        <div className="comments">
+          {comments === null ? (
+            <p className="status">Loading…</p>
+          ) : comments.length === 0 ? (
+            <p className="empty">No comments yet.</p>
+          ) : (
+            comments.map((c) => (
+              <p key={c.comment_id} className="comment">
+                <Link to={`/profile/${c.author_id}`} className="comment-author">{c.author_name}</Link>
+                {c.content}
+              </p>
+            ))
+          )}
+          <form className="comment-form" onSubmit={onComment}>
+            <input
+              value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={500}
+              placeholder="Write a comment…" aria-label="Write a comment"
+            />
+            <button className="icon-btn" disabled={sending} aria-label="Send comment">
+              <Send aria-hidden="true" size={18} />
+            </button>
+          </form>
+        </div>
+      )}
+    </li>
   );
 }
