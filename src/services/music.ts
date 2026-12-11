@@ -40,3 +40,63 @@ export async function getPlaylist(id: string): Promise<Playlist> {
   const tracks = ((rows ?? []) as unknown as { tracks: Track }[]).map((r) => r.tracks);
   return { ...(playlist as PlaylistSummary), tracks };
 }
+
+// --- User-owned playlists: private to the owner, built from the same catalog above. ---
+
+export type UserPlaylistSummary = { id: string; title: string; trackCount: number };
+export type UserPlaylist = { id: string; title: string; tracks: Track[] };
+
+export async function listMyPlaylists(ownerId: string): Promise<UserPlaylistSummary[]> {
+  const { data, error } = await supabase
+    .from('user_playlists')
+    .select('id, title, user_playlist_tracks(count)')
+    .eq('owner_id', ownerId)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return ((data ?? []) as unknown as { id: string; title: string; user_playlist_tracks: { count: number }[] }[])
+    .map((p) => ({ id: p.id, title: p.title, trackCount: p.user_playlist_tracks[0]?.count ?? 0 }));
+}
+
+export async function createMyPlaylist(ownerId: string, title: string): Promise<string> {
+  const { data, error } = await supabase.from('user_playlists').insert({ owner_id: ownerId, title }).select('id').single();
+  if (error) throw error;
+  return (data as { id: string }).id;
+}
+
+export async function renameMyPlaylist(id: string, title: string): Promise<void> {
+  const { error } = await supabase.from('user_playlists').update({ title }).eq('id', id);
+  if (error) throw error;
+}
+
+export async function deleteMyPlaylist(id: string): Promise<void> {
+  const { error } = await supabase.from('user_playlists').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export async function getMyPlaylist(id: string): Promise<UserPlaylist> {
+  const { data: playlist, error: playlistError } = await supabase
+    .from('user_playlists').select('id, title').eq('id', id).single();
+  if (playlistError) throw playlistError;
+
+  const { data: rows, error: tracksError } = await supabase
+    .from('user_playlist_tracks')
+    .select(`added_at, tracks (${TRACK_FIELDS})`)
+    .eq('playlist_id', id)
+    .order('added_at');
+  if (tracksError) throw tracksError;
+
+  const tracks = ((rows ?? []) as unknown as { tracks: Track }[]).map((r) => r.tracks);
+  return { ...(playlist as { id: string; title: string }), tracks };
+}
+
+const DUPLICATE_KEY = '23505';
+
+export async function addTrackToMyPlaylist(playlistId: string, trackId: string): Promise<void> {
+  const { error } = await supabase.from('user_playlist_tracks').insert({ playlist_id: playlistId, track_id: trackId });
+  if (error && error.code !== DUPLICATE_KEY) throw error;
+}
+
+export async function removeTrackFromMyPlaylist(playlistId: string, trackId: string): Promise<void> {
+  const { error } = await supabase.from('user_playlist_tracks').delete().eq('playlist_id', playlistId).eq('track_id', trackId);
+  if (error) throw error;
+}

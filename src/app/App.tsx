@@ -16,6 +16,7 @@ const LearnPage = lazy(() => import('../features/learn/LearnPage'));
 const LessonPage = lazy(() => import('../features/learn/LessonPage'));
 const MusicPage = lazy(() => import('../features/music/MusicPage'));
 const PlaylistPage = lazy(() => import('../features/music/PlaylistPage'));
+const MyPlaylistPage = lazy(() => import('../features/music/MyPlaylistPage'));
 const ProfilePage = lazy(() => import('../features/profile/ProfilePage'));
 
 const TABS = [
@@ -57,6 +58,7 @@ export default function App() {
             <Route path="chats/:id" element={<ConversationPage />} />
             <Route path="music" element={<MusicPage />} />
             <Route path="music/playlists/:id" element={<PlaylistPage />} />
+            <Route path="music/my/:id" element={<MyPlaylistPage />} />
             <Route path="games" element={<GamesPage />} />
             <Route path="games/goal-rush" element={<GoalRush />} />
             <Route path="learn" element={<LearnPage />} />

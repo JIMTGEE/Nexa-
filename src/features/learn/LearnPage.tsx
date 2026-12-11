@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { GraduationCap } from 'lucide-react';
-import { listLessons, type LessonSummary } from '../../services/learn';
+import { groupBySubject, listLessons, type LessonSummary } from '../../services/learn';
 
 export default function LearnPage() {
   const [lessons, setLessons] = useState<LessonSummary[] | null>(null);
@@ -25,11 +25,16 @@ export default function LearnPage() {
       ) : lessons.length === 0 ? (
         <p className="empty">No lessons yet.</p>
       ) : (
-        <ul className="list">
-          {lessons.map((l) => (
-            <li key={l.id}><Link to={`/learn/${l.slug}`}>{l.title} · {l.stepCount} steps</Link></li>
-          ))}
-        </ul>
+        groupBySubject(lessons).map((group) => (
+          <div key={group.subject}>
+            <h2>{group.subject}</h2>
+            <ul className="list">
+              {group.lessons.map((l) => (
+                <li key={l.id}><Link to={`/learn/${l.slug}`}>{l.title} · {l.stepCount} steps</Link></li>
+              ))}
+            </ul>
+          </div>
+        ))
       )}
     </section>
   );

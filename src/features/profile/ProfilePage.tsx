@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Heart, MessageCircle } from 'lucide-react';
 import { useAuth } from '../../app/AuthProvider';
 import {
   follow, getProfilePage, listUserPosts, unfollow,
   type ProfilePage as ProfileData, type UserPost,
 } from '../../services/social';
+import { startConversation } from '../../services/chat';
 
 export default function ProfilePage() {
   const { id } = useParams<{ id: string }>();
   const me = useAuth().session!.user.id;
+  const navigate = useNavigate();
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [posts, setPosts] = useState<UserPost[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,6 +37,12 @@ export default function ProfilePage() {
     finally { setBusy(false); }
   }
 
+  async function message() {
+    if (!id || !profile) return;
+    try { navigate(`/chats/${await startConversation(id)}`, { state: { otherId: id, name: profile.display_name } }); }
+    catch { setError('You can’t message this person.'); }
+  }
+
   if (error && !profile) return <section><p role="alert" className="error">{error}</p></section>;
   if (!profile) return <p role="status" className="status">Loading…</p>;
 
@@ -50,6 +58,7 @@ export default function ProfilePage() {
             <strong>{profile.follower_count}</strong> follower{profile.follower_count === 1 ? '' : 's'}
             {' · '}
             <strong>{profile.following_count}</strong> following
+            {profile.follows_me && <span className="follows-you-badge"> · Follows you</span>}
           </p>
         </div>
       </div>
@@ -59,12 +68,15 @@ export default function ProfilePage() {
       {isMe ? (
         <Link to="/settings" className="link">Edit profile</Link>
       ) : (
-        <button
-          className={profile.followed_by_me ? 'secondary' : 'primary'} disabled={busy}
-          onClick={() => void toggleFollow()}
-        >
-          {profile.followed_by_me ? 'Following' : 'Follow'}
-        </button>
+        <div className="profile-actions">
+          <button
+            className={profile.followed_by_me ? 'secondary' : 'primary'} disabled={busy}
+            onClick={() => void toggleFollow()}
+          >
+            {profile.followed_by_me ? 'Following' : 'Follow'}
+          </button>
+          <button className="secondary" onClick={() => void message()}>Message</button>
+        </div>
       )}
 
       <h2>Posts</h2>
@@ -78,6 +90,7 @@ export default function ProfilePage() {
             <li key={p.post_id} className="post-card">
               <p className="post-time">{new Date(p.created_at).toLocaleString()}</p>
               <p className="post-content">{p.content}</p>
+              {p.image_url && <img className="post-image" src={p.image_url} alt="" loading="lazy" />}
               <div className="post-actions">
                 <span className="post-action"><Heart aria-hidden="true" size={18} /> {p.like_count}</span>
                 <span className="post-action"><MessageCircle aria-hidden="true" size={18} /> {p.comment_count}</span>

@@ -4,7 +4,7 @@ import { messageBody } from '../lib/validation';
 export type Message = { id: string; conversation_id: string; sender_id: string; body: string; created_at: string };
 export type ConversationSummary = { conversation_id: string; other_user_id: string; other_name: string; updated_at: string };
 export type Cursor = { created_at: string; id: string };
-export type Person = { id: string; display_name: string };
+export type Person = { id: string; display_name: string; following?: boolean };
 
 const PAGE = 30;
 const DUPLICATE_KEY = '23505';
@@ -15,14 +15,13 @@ export async function listConversations(): Promise<ConversationSummary[]> {
   return data ?? [];
 }
 
-export async function searchPeople(query: string, myId: string): Promise<Person[]> {
-  const q = query.trim().replace(/[%_\\]/g, '');
-  if (q.length < 2) return [];
-  const { data, error } = await supabase
-    .from('profiles').select('id, display_name')
-    .ilike('display_name', `%${q}%`).neq('id', myId).limit(10);
+/** Empty query browses everyone (newest accounts first); a typed name searches. */
+export async function listPeople(query: string): Promise<Person[]> {
+  const q = query.trim();
+  const { data, error } = await supabase.rpc('list_people', { p_query: q.length >= 2 ? q : null, p_limit: 30 });
   if (error) throw error;
-  return data ?? [];
+  return ((data ?? []) as { user_id: string; display_name: string; followed_by_me: boolean }[])
+    .map((p) => ({ id: p.user_id, display_name: p.display_name, following: p.followed_by_me }));
 }
 
 export async function startConversation(otherUserId: string): Promise<string> {

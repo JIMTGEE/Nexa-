@@ -49,6 +49,7 @@ export default function LessonPage() {
 
   return (
     <section>
+      <p className="lesson-subject">{lesson.subject}</p>
       <h1>{lesson.title}</h1>
       <p className="status">
         Step {step + 1} of {lesson.steps.length}{status === 'completed' && ' · Completed'}

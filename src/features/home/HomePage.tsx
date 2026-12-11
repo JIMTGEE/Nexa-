@@ -1,9 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, MessageCircle, Send } from 'lucide-react';
+import { Heart, Image as ImageIcon, MessageCircle, Send, X } from 'lucide-react';
 import { useAuth } from '../../app/AuthProvider';
 import {
-  addComment, createPost, likePost, listComments, listFeed, unlikePost,
+  addComment, createPost, likePost, listComments, listFeed, unlikePost, uploadPostImage,
   type Comment, type FeedPost,
 } from '../../services/social';
 
@@ -21,18 +21,37 @@ export default function HomePage() {
   const me = useAuth().session!.user.id;
   const [posts, setPosts] = useState<FeedPost[] | null>(null);
   const [content, setContent] = useState('');
+  const [image, setImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   async function loadFeed() {
     try { setPosts(await listFeed()); } catch { setError('Could not load the feed.'); }
   }
   useEffect(() => { void loadFeed(); }, []);
 
+  function onPickImage(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0] ?? null;
+    setImage(file);
+    setImagePreview((prev) => { if (prev) URL.revokeObjectURL(prev); return file ? URL.createObjectURL(file) : null; });
+  }
+
+  function clearImage() {
+    setImage(null);
+    setImagePreview((prev) => { if (prev) URL.revokeObjectURL(prev); return null; });
+    if (fileInput.current) fileInput.current.value = '';
+  }
+
   async function onPost(e: FormEvent) {
     e.preventDefault();
     setPosting(true); setError(null);
-    try { await createPost(me, content); setContent(''); await loadFeed(); }
+    try {
+      const imagePath = image ? await uploadPostImage(me, image) : null;
+      await createPost(me, content, imagePath);
+      setContent(''); clearImage(); await loadFeed();
+    }
     catch (err) { setError(err instanceof Error ? err.message : 'Could not post. Try again in a few seconds.'); }
     finally { setPosting(false); }
   }
@@ -58,8 +77,23 @@ export default function HomePage() {
           value={content} onChange={(e) => setContent(e.target.value)} maxLength={1000}
           placeholder="Share something with Nexa…" aria-label="Write a post" required
         />
+        {imagePreview && (
+          <div className="composer-image-preview">
+            <img src={imagePreview} alt="" />
+            <button type="button" className="icon-btn" aria-label="Remove image" onClick={clearImage}>
+              <X aria-hidden="true" size={16} />
+            </button>
+          </div>
+        )}
         {error && <p role="alert" className="error">{error}</p>}
         <div className="composer-actions">
+          <input
+            ref={fileInput} type="file" accept="image/*" onChange={onPickImage}
+            className="sr-only" id="post-image-input"
+          />
+          <button type="button" className="icon-btn" aria-label="Add a photo" onClick={() => fileInput.current?.click()}>
+            <ImageIcon aria-hidden="true" size={20} />
+          </button>
           <button className="primary" disabled={posting || content.trim().length === 0}>
             {posting && <span className="spinner" aria-hidden="true" />}
             Post
@@ -123,6 +157,7 @@ function PostCard({
         </div>
       </div>
       <p className="post-content">{post.content}</p>
+      {post.image_url && <img className="post-image" src={post.image_url} alt="" loading="lazy" />}
       <div className="post-actions">
         <button
           className={`post-action${post.liked_by_me ? ' liked' : ''}`} aria-pressed={post.liked_by_me}
