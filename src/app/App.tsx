@@ -4,6 +4,7 @@ import { GraduationCap, Home as HomeIcon, Gamepad2, MessageCircle, Music as Musi
 import { AuthProvider, useAuth } from './AuthProvider';
 import { PlayerProvider } from './PlayerProvider';
 import NowPlayingBar from '../components/NowPlayingBar';
+import NotificationsBell from '../components/NotificationsBell';
 import SignInPage from '../features/auth/SignInPage';
 import HomePage from '../features/home/HomePage';
 import SettingsPage from '../features/settings/SettingsPage';
@@ -17,6 +18,7 @@ const LessonPage = lazy(() => import('../features/learn/LessonPage'));
 const MusicPage = lazy(() => import('../features/music/MusicPage'));
 const PlaylistPage = lazy(() => import('../features/music/PlaylistPage'));
 const MyPlaylistPage = lazy(() => import('../features/music/MyPlaylistPage'));
+const NotificationsPage = lazy(() => import('../features/notifications/NotificationsPage'));
 const ProfilePage = lazy(() => import('../features/profile/ProfilePage'));
 
 const TABS = [
@@ -30,6 +32,7 @@ function Shell() {
   if (!session) return <Navigate to="/sign-in" replace />;
   return (
     <PlayerProvider>
+      <NotificationsBell />
       <main id="main">
         <Suspense fallback={<p className="status" role="status">Loading…</p>}><Outlet /></Suspense>
       </main>
@@ -63,6 +66,7 @@ export default function App() {
             <Route path="games/goal-rush" element={<GoalRush />} />
             <Route path="learn" element={<LearnPage />} />
             <Route path="learn/:slug" element={<LessonPage />} />
+            <Route path="notifications" element={<NotificationsPage />} />
             <Route path="profile/:id" element={<ProfilePage />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
