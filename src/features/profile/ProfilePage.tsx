@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Heart, MessageCircle } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { useAuth } from '../../app/AuthProvider';
+import PollBlock from '../../components/PollBlock';
+import ReactionBar from '../../components/ReactionBar';
 import {
-  follow, getProfilePage, listUserPosts, unfollow,
-  type ProfilePage as ProfileData, type UserPost,
+  clearReaction, follow, getProfilePage, listUserPosts, setReaction, unfollow, voteInPoll,
+  type ProfilePage as ProfileData, type ReactionKind, type UserPost,
 } from '../../services/social';
 import { startConversation } from '../../services/chat';
 
@@ -21,11 +23,36 @@ export default function ProfilePage() {
     if (!id) return;
     let active = true;
     setProfile(null); setPosts(null); setError(null);
-    Promise.all([getProfilePage(id), listUserPosts(id)])
+    Promise.all([getProfilePage(id), listUserPosts(id, me)])
       .then(([p, userPosts]) => { if (active) { setProfile(p); setPosts(userPosts); } })
       .catch(() => { if (active) setError('Could not load this profile.'); });
     return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  function toggleReaction(post: UserPost, kind: ReactionKind) {
+    const prevMine = post.reactions.myReaction;
+    const counts = { ...post.reactions.counts };
+    if (prevMine) counts[prevMine] = Math.max(0, (counts[prevMine] ?? 1) - 1);
+    if (prevMine !== kind) counts[kind] = (counts[kind] ?? 0) + 1;
+    const nextReactions = { counts, myReaction: prevMine === kind ? null : kind };
+    setPosts((prev) => prev?.map((p) => (p.post_id === post.post_id ? { ...p, reactions: nextReactions } : p)) ?? prev);
+    const action = prevMine === kind ? clearReaction(post.post_id, me) : setReaction(post.post_id, me, kind);
+    void action.catch(() => { /* optimistic update stands; a retry would need a reload */ });
+  }
+
+  function onVote(post: UserPost, optionId: string) {
+    if (!post.poll) return;
+    const prevVote = post.poll.myVote;
+    const options = post.poll.options.map((o) => {
+      if (o.id === prevVote && o.id !== optionId) return { ...o, votes: Math.max(0, o.votes - 1) };
+      if (o.id === optionId && o.id !== prevVote) return { ...o, votes: o.votes + 1 };
+      return o;
+    });
+    const nextPoll = { options, myVote: optionId };
+    setPosts((prev) => prev?.map((p) => (p.post_id === post.post_id ? { ...p, poll: nextPoll } : p)) ?? prev);
+    void voteInPoll(post.post_id, optionId, me).catch(() => { /* optimistic update stands */ });
+  }
 
   async function toggleFollow() {
     if (!profile || !id) return;
@@ -91,8 +118,11 @@ export default function ProfilePage() {
               <p className="post-time">{new Date(p.created_at).toLocaleString()}</p>
               <p className="post-content">{p.content}</p>
               {p.image_url && <img className="post-image" src={p.image_url} alt="" loading="lazy" />}
+              {p.video_url && <video className="post-video" src={p.video_url} controls />}
+              {p.audio_url && <audio className="post-audio" src={p.audio_url} controls />}
+              {p.poll && <PollBlock poll={p.poll} onVote={(optionId) => onVote(p, optionId)} />}
               <div className="post-actions">
-                <span className="post-action"><Heart aria-hidden="true" size={18} /> {p.like_count}</span>
+                <ReactionBar reactions={p.reactions} onToggle={(kind) => toggleReaction(p, kind)} />
                 <span className="post-action"><MessageCircle aria-hidden="true" size={18} /> {p.comment_count}</span>
               </div>
             </li>
