@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { MessageCircle } from 'lucide-react';
 import { useAuth } from '../../app/AuthProvider';
+import PresenceDot from '../../components/PresenceDot';
 import { listConversations, listPeople, startConversation, type ConversationSummary, type Person } from '../../services/chat';
 import { follow, unfollow } from '../../services/social';
 
@@ -54,7 +55,10 @@ export default function ChatsPage() {
         <ul className="list">
           {people.map((p) => (
             <li key={p.id} className="person-row">
-              <Link to={`/profile/${p.id}`} className="person-name">{p.display_name}</Link>
+              <span className="person-identity">
+                <PresenceDot userId={p.id} />
+                <Link to={`/profile/${p.id}`} className="person-name">{p.display_name}</Link>
+              </span>
               <div className="person-actions">
                 <button className={p.following ? 'secondary' : 'primary'} onClick={() => void toggleFollow(p)}>
                   {p.following ? 'Following' : 'Follow'}
@@ -75,7 +79,9 @@ export default function ChatsPage() {
           <ul className="list">
             {convos.map((c) => (
               <li key={c.conversation_id}>
-                <Link to={`/chats/${c.conversation_id}`} state={{ otherId: c.other_user_id, name: c.other_name }}>{c.other_name}</Link>
+                <Link to={`/chats/${c.conversation_id}`} state={{ otherId: c.other_user_id, name: c.other_name }}>
+                  <PresenceDot userId={c.other_user_id} /> {c.other_name}
+                </Link>
               </li>
             ))}
           </ul>

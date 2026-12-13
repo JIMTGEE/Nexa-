@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes } from 'react-r
 import { GraduationCap, Home as HomeIcon, Gamepad2, MessageCircle, Music as MusicIcon, Settings as SettingsIcon } from 'lucide-react';
 import { AuthProvider, useAuth } from './AuthProvider';
 import { PlayerProvider } from './PlayerProvider';
+import { PresenceProvider } from './PresenceProvider';
 import NowPlayingBar from '../components/NowPlayingBar';
 import NotificationsBell from '../components/NotificationsBell';
 import SignInPage from '../features/auth/SignInPage';
@@ -31,21 +32,23 @@ function Shell() {
   if (loading) return <p className="status" role="status">Loading…</p>;
   if (!session) return <Navigate to="/sign-in" replace />;
   return (
-    <PlayerProvider>
-      <NotificationsBell />
-      <main id="main">
-        <Suspense fallback={<p className="status" role="status">Loading…</p>}><Outlet /></Suspense>
-      </main>
-      <NowPlayingBar />
-      <nav aria-label="Main" className="tabs">
-        {TABS.map(([to, label, Icon]) => (
-          <NavLink key={to} to={to} end={to === '/'}>
-            <Icon aria-hidden="true" size={22} strokeWidth={2} />
-            <span>{label}</span>
-          </NavLink>
-        ))}
-      </nav>
-    </PlayerProvider>
+    <PresenceProvider>
+      <PlayerProvider>
+        <NotificationsBell />
+        <main id="main">
+          <Suspense fallback={<p className="status" role="status">Loading…</p>}><Outlet /></Suspense>
+        </main>
+        <NowPlayingBar />
+        <nav aria-label="Main" className="tabs">
+          {TABS.map(([to, label, Icon]) => (
+            <NavLink key={to} to={to} end={to === '/'}>
+              <Icon aria-hidden="true" size={22} strokeWidth={2} />
+              <span>{label}</span>
+            </NavLink>
+          ))}
+        </nav>
+      </PlayerProvider>
+    </PresenceProvider>
   );
 }
 

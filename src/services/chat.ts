@@ -1,13 +1,28 @@
 import { supabase } from '../lib/supabase';
 import { messageBody } from '../lib/validation';
 
-export type Message = { id: string; conversation_id: string; sender_id: string; body: string; created_at: string };
+export type MessageMedia = {
+  image_url: string | null; video_url: string | null; audio_url: string | null;
+  file_url: string | null; file_name: string | null;
+};
+type MessageRow = {
+  id: string; conversation_id: string; sender_id: string; body: string; created_at: string;
+  image_path: string | null; video_path: string | null; audio_path: string | null;
+  file_path: string | null; file_name: string | null;
+};
+export type Message = { id: string; conversation_id: string; sender_id: string; body: string; created_at: string } & MessageMedia;
 export type ConversationSummary = { conversation_id: string; other_user_id: string; other_name: string; updated_at: string };
 export type Cursor = { created_at: string; id: string };
 export type Person = { id: string; display_name: string; following?: boolean };
 
 const PAGE = 30;
 const DUPLICATE_KEY = '23505';
+const MEDIA_BUCKET = 'message-media';
+const SIGNED_URL_TTL = 3600;
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
+const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
+const MAX_FILE_BYTES = 15 * 1024 * 1024;
 
 export async function listConversations(): Promise<ConversationSummary[]> {
   const { data, error } = await supabase.rpc('list_conversations');
@@ -30,6 +45,30 @@ export async function startConversation(otherUserId: string): Promise<string> {
   return data as string;
 }
 
+/** message-media is a *private* bucket (DMs, unlike public posts), so URLs are
+ *  short-lived signed URLs rather than permanent public ones -- batched in one
+ *  call per page/insert rather than one round trip per attachment. */
+async function enrichMessages(rows: MessageRow[]): Promise<Message[]> {
+  const paths = Array.from(new Set(
+    rows.flatMap((r) => [r.image_path, r.video_path, r.audio_path, r.file_path])
+      .filter((p): p is string => p !== null),
+  ));
+  const urlByPath = new Map<string, string>();
+  if (paths.length > 0) {
+    const { data, error } = await supabase.storage.from(MEDIA_BUCKET).createSignedUrls(paths, SIGNED_URL_TTL);
+    if (error) throw error;
+    for (const r of data ?? []) { if (r.path && r.signedUrl) urlByPath.set(r.path, r.signedUrl); }
+  }
+  return rows.map((r) => ({
+    id: r.id, conversation_id: r.conversation_id, sender_id: r.sender_id, body: r.body, created_at: r.created_at,
+    image_url: r.image_path ? (urlByPath.get(r.image_path) ?? null) : null,
+    video_url: r.video_path ? (urlByPath.get(r.video_path) ?? null) : null,
+    audio_url: r.audio_path ? (urlByPath.get(r.audio_path) ?? null) : null,
+    file_url: r.file_path ? (urlByPath.get(r.file_path) ?? null) : null,
+    file_name: r.file_name,
+  }));
+}
+
 /** Newest-first page. Keyset cursor on (created_at, id): never loads full history. */
 export async function listMessages(conversationId: string, before?: Cursor) {
   let q = supabase.from('messages').select('*').eq('conversation_id', conversationId)
@@ -37,14 +76,69 @@ export async function listMessages(conversationId: string, before?: Cursor) {
   if (before) q = q.or(`created_at.lt.${before.created_at},and(created_at.eq.${before.created_at},id.lt.${before.id})`);
   const { data, error } = await q;
   if (error) throw error;
-  const rows = (data ?? []) as Message[];
-  return { rows: rows.slice(0, PAGE), hasMore: rows.length > PAGE };
+  const rows = (data ?? []) as MessageRow[];
+  const page = rows.slice(0, PAGE);
+  return { rows: await enrichMessages(page), hasMore: rows.length > PAGE };
+}
+
+function extOf(file: File, fallback: string): string {
+  return file.name.includes('.') ? file.name.split('.').pop()! : fallback;
+}
+
+function mediaPath(conversationId: string, userId: string, ext: string): string {
+  return `${conversationId}/${userId}/${crypto.randomUUID()}.${ext}`;
+}
+
+export async function uploadMessageImage(conversationId: string, userId: string, file: File): Promise<string> {
+  if (!file.type.startsWith('image/')) throw new Error('Please choose an image file.');
+  if (file.size > MAX_IMAGE_BYTES) throw new Error('Images must be 5MB or smaller.');
+  const path = mediaPath(conversationId, userId, extOf(file, 'jpg'));
+  const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file);
+  if (error) throw error;
+  return path;
+}
+
+export async function uploadMessageVideo(conversationId: string, userId: string, file: File): Promise<string> {
+  if (!file.type.startsWith('video/')) throw new Error('Please choose a video file.');
+  if (file.size > MAX_VIDEO_BYTES) throw new Error('Videos must be 25MB or smaller.');
+  const path = mediaPath(conversationId, userId, extOf(file, 'mp4'));
+  const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file);
+  if (error) throw error;
+  return path;
+}
+
+export async function uploadMessageFile(conversationId: string, userId: string, file: File): Promise<string> {
+  if (file.size > MAX_FILE_BYTES) throw new Error('Files must be 15MB or smaller.');
+  const path = mediaPath(conversationId, userId, extOf(file, 'bin'));
+  const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file);
+  if (error) throw error;
+  return path;
+}
+
+/** Voice notes come from MediaRecorder, which yields a Blob (no filename), so the
+ *  extension is supplied by the caller instead of sniffed from a File. */
+export async function uploadMessageAudio(conversationId: string, userId: string, blob: Blob, ext = 'webm'): Promise<string> {
+  if (blob.size > MAX_AUDIO_BYTES) throw new Error('Voice notes must be 10MB or smaller.');
+  const path = mediaPath(conversationId, userId, ext);
+  const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, blob);
+  if (error) throw error;
+  return path;
 }
 
 /** The client supplies the message id, so a retried send can never create a duplicate. */
-export async function sendMessage(m: { id: string; conversation_id: string; body: string }, senderId: string) {
-  const { error } = await supabase.from('messages')
-    .insert({ ...m, body: messageBody.parse(m.body), sender_id: senderId });
+export async function sendMessage(
+  m: { id: string; conversation_id: string; body: string },
+  senderId: string,
+  media?: {
+    imagePath?: string | null; videoPath?: string | null; audioPath?: string | null;
+    filePath?: string | null; fileName?: string | null;
+  },
+) {
+  const { error } = await supabase.from('messages').insert({
+    ...m, body: messageBody.parse(m.body), sender_id: senderId,
+    image_path: media?.imagePath ?? null, video_path: media?.videoPath ?? null, audio_path: media?.audioPath ?? null,
+    file_path: media?.filePath ?? null, file_name: media?.fileName ?? null,
+  });
   if (error && error.code !== DUPLICATE_KEY) throw error;
 }
 
@@ -52,7 +146,7 @@ export function subscribeToMessages(conversationId: string, onInsert: (m: Messag
   const channel = supabase.channel(`messages:${conversationId}`)
     .on('postgres_changes',
       { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${conversationId}` },
-      (p) => onInsert(p.new as Message))
+      (p) => { void enrichMessages([p.new as MessageRow]).then(([m]) => m && onInsert(m)); })
     .subscribe();
   return () => { void supabase.removeChannel(channel); };
 }

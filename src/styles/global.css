@@ -211,8 +211,16 @@ button.icon-btn:hover { color: var(--text); background: color-mix(in srgb, var(-
 .messages small { color: inherit; opacity: .8; }
 .mine { justify-self: end; background: var(--coral); color: #fff; }
 .theirs { justify-self: start; background: var(--surface); border: 1px solid var(--line); }
-.composer { display: flex; gap: .5rem; position: sticky; bottom: calc(var(--nav-h) + var(--now-playing-h) + env(safe-area-inset-bottom)); background: var(--bg); padding: .5rem 0; }
-.composer input { flex: 1; }
+.msg-image, .msg-video { display: block; width: 100%; max-height: 16rem; border-radius: var(--radius-sm); margin-bottom: .4rem; object-fit: cover; }
+.msg-audio { display: block; width: 100%; min-width: 14rem; margin-bottom: .4rem; }
+.msg-file {
+  display: flex; align-items: center; gap: .4rem; margin-bottom: .4rem; font-weight: 600;
+  color: inherit; text-decoration: underline;
+}
+.typing-indicator { color: var(--muted); font-size: .85rem; font-style: italic; margin: -.25rem 0 .5rem; }
+.composer { display: flex; align-items: center; gap: .35rem; position: sticky; bottom: calc(var(--nav-h) + var(--now-playing-h) + env(safe-area-inset-bottom)); background: var(--bg); padding: .5rem 0; flex-wrap: wrap; }
+.composer input#draft { flex: 1; min-width: 6rem; }
+.composer-file-chip { display: inline-flex; align-items: center; gap: .4rem; padding: .5rem .75rem; background: var(--surface-2); border-radius: var(--radius-sm); }
 .goalrush-track { position: relative; height: 2.75rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin: 1rem 0; overflow: hidden; }
 .goalrush-zone { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--amber) 35%, transparent); border-left: 2px solid var(--amber); border-right: 2px solid var(--amber); }
 .goalrush-ball { position: absolute; top: 50%; width: 1.25rem; height: 1.25rem; margin-left: -0.625rem; transform: translateY(-50%); background: var(--coral); border-radius: 50%; transition: left 60ms linear; }
@@ -226,8 +234,16 @@ button.icon-btn:hover { color: var(--text); background: color-mix(in srgb, var(-
 .lesson-nav { display: flex; gap: .75rem; }
 .lesson-nav button { flex: 1; }
 
+/* Presence: a small colored dot, inline wherever a name appears */
+.presence-dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; background: var(--muted-2); flex-shrink: 0; }
+.presence-dot.online { background: #3ddc84; }
+.presence-dot.away { background: var(--amber); }
+.list a .presence-dot { margin-right: .4rem; vertical-align: middle; }
+.convo header h1 { display: flex; align-items: center; gap: .5rem; }
+
 /* Chats: name + action in one row, instead of a full-width stacked button */
 .person-row { display: flex !important; align-items: center; justify-content: space-between; gap: .75rem; }
+.person-identity { display: flex; align-items: center; gap: .5rem; min-width: 0; }
 .person-row .person-name { font-weight: 700; text-decoration: none; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .person-row .person-name:hover { text-decoration: underline; }
 .person-row button { width: auto; flex-shrink: 0; }
