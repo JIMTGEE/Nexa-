@@ -15,7 +15,10 @@ const ConversationPage = lazy(() => import('../features/chat/ConversationPage'))
 const GamesPage = lazy(() => import('../features/games/GamesPage'));
 const GoalRush = lazy(() => import('../features/games/GoalRush'));
 const LearnPage = lazy(() => import('../features/learn/LearnPage'));
+const CoursePage = lazy(() => import('../features/learn/CoursePage'));
 const LessonPage = lazy(() => import('../features/learn/LessonPage'));
+const QuizPage = lazy(() => import('../features/learn/QuizPage'));
+const CertificatePage = lazy(() => import('../features/learn/CertificatePage'));
 const MusicPage = lazy(() => import('../features/music/MusicPage'));
 const PlaylistPage = lazy(() => import('../features/music/PlaylistPage'));
 const MyPlaylistPage = lazy(() => import('../features/music/MyPlaylistPage'));
@@ -68,7 +71,10 @@ export default function App() {
             <Route path="games" element={<GamesPage />} />
             <Route path="games/goal-rush" element={<GoalRush />} />
             <Route path="learn" element={<LearnPage />} />
-            <Route path="learn/:slug" element={<LessonPage />} />
+            <Route path="learn/:courseSlug" element={<CoursePage />} />
+            <Route path="learn/:courseSlug/lesson/:lessonSlug" element={<LessonPage />} />
+            <Route path="learn/:courseSlug/quiz" element={<QuizPage />} />
+            <Route path="certificates/:code" element={<CertificatePage />} />
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="profile/:id" element={<ProfilePage />} />
             <Route path="settings" element={<SettingsPage />} />

@@ -4,7 +4,7 @@ import { useAuth } from '../../app/AuthProvider';
 import { getLesson, getProgress, saveProgress, type Lesson } from '../../services/learn';
 
 export default function LessonPage() {
-  const { slug = '' } = useParams();
+  const { courseSlug = '', lessonSlug = '' } = useParams();
   const me = useAuth().session!.user.id;
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [step, setStep] = useState(0);
@@ -14,7 +14,7 @@ export default function LessonPage() {
   useEffect(() => {
     let active = true;
     setLesson(null); setStep(0); setStatus('in_progress'); setError(null);
-    getLesson(slug)
+    getLesson(lessonSlug)
       .then(async (l) => {
         if (!active) return;
         setLesson(l);
@@ -23,7 +23,7 @@ export default function LessonPage() {
       })
       .catch(() => active && setError('Could not load this lesson.'));
     return () => { active = false; };
-  }, [slug]);
+  }, [lessonSlug]);
 
   async function commit(nextStep: number, nextStatus: 'in_progress' | 'completed') {
     if (!lesson) return;
@@ -38,7 +38,7 @@ export default function LessonPage() {
       <section>
         <h1>Learn</h1>
         <p role="alert" className="error">{error}</p>
-        <Link to="/learn">Back to lessons</Link>
+        <Link to={`/learn/${courseSlug}`}>Back to course</Link>
       </section>
     );
   }
@@ -49,7 +49,6 @@ export default function LessonPage() {
 
   return (
     <section>
-      <p className="lesson-subject">{lesson.subject}</p>
       <h1>{lesson.title}</h1>
       <p className="status">
         Step {step + 1} of {lesson.steps.length}{status === 'completed' && ' · Completed'}
@@ -67,7 +66,7 @@ export default function LessonPage() {
           <button className="primary" onClick={() => void commit(step + 1, 'in_progress')}>Next</button>
         )}
       </div>
-      <p><Link to="/learn">Back to lessons</Link></p>
+      <p><Link to={`/learn/${courseSlug}`}>Back to course</Link></p>
     </section>
   );
 }
