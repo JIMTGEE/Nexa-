@@ -7,6 +7,7 @@ import {
   addTrackToMyPlaylist, createMyPlaylist, listMyPlaylists, listPlaylists, listTracks,
   type PlaylistSummary, type Track, type UserPlaylistSummary,
 } from '../../services/music';
+import MusicSubNav from './MusicSubNav';
 
 export default function MusicPage() {
   const me = useAuth().session!.user.id;
@@ -52,6 +53,7 @@ export default function MusicPage() {
         <span className="icon-badge" aria-hidden="true"><MusicIcon size={20} /></span>
         <h1>Music</h1>
       </div>
+      <MusicSubNav />
       <p className="empty">Nothing plays here until a track's rights are documented — this catalog is placeholder demo audio for now.</p>
       {error && <p role="alert" className="error">{error}</p>}
 

@@ -1,13 +1,7 @@
 import { supabase } from '../lib/supabase';
+import type { Playable } from './playable';
 
-export type Track = {
-  id: string;
-  title: string;
-  artist_name: string;
-  artwork_path: string | null;
-  playback_reference: string;
-  duration_seconds: number | null;
-};
+export type Track = Playable;
 export type PlaylistSummary = { id: string; title: string; description: string | null };
 export type Playlist = PlaylistSummary & { tracks: Track[] };
 
@@ -44,7 +38,7 @@ export async function getPlaylist(id: string): Promise<Playlist> {
 // --- User-owned playlists: private to the owner, built from the same catalog above. ---
 
 export type UserPlaylistSummary = { id: string; title: string; trackCount: number };
-export type UserPlaylist = { id: string; title: string; tracks: Track[] };
+export type UserPlaylist = { id: string; title: string; isShared: boolean; tracks: Track[] };
 
 export async function listMyPlaylists(ownerId: string): Promise<UserPlaylistSummary[]> {
   const { data, error } = await supabase
@@ -75,8 +69,9 @@ export async function deleteMyPlaylist(id: string): Promise<void> {
 
 export async function getMyPlaylist(id: string): Promise<UserPlaylist> {
   const { data: playlist, error: playlistError } = await supabase
-    .from('user_playlists').select('id, title').eq('id', id).single();
+    .from('user_playlists').select('id, title, is_shared').eq('id', id).single();
   if (playlistError) throw playlistError;
+  const p = playlist as { id: string; title: string; is_shared: boolean };
 
   const { data: rows, error: tracksError } = await supabase
     .from('user_playlist_tracks')
@@ -86,7 +81,36 @@ export async function getMyPlaylist(id: string): Promise<UserPlaylist> {
   if (tracksError) throw tracksError;
 
   const tracks = ((rows ?? []) as unknown as { tracks: Track }[]).map((r) => r.tracks);
-  return { ...(playlist as { id: string; title: string }), tracks };
+  return { id: p.id, title: p.title, isShared: p.is_shared, tracks };
+}
+
+export async function setPlaylistShared(id: string, isShared: boolean): Promise<void> {
+  const { error } = await supabase.from('user_playlists').update({ is_shared: isShared }).eq('id', id);
+  if (error) throw error;
+}
+
+// --- Shared playlists: view-only. A playlist's owner can mark it shared (is_shared
+// on user_playlists, 0024); once shared, any signed-in user can view it (but not
+// edit it) via this lookup -- RLS enforces the "view-only" half, not this function. ---
+
+export type SharedPlaylist = { id: string; title: string; ownerName: string; tracks: Track[] };
+
+export async function getSharedPlaylist(id: string): Promise<SharedPlaylist> {
+  const { data: playlist, error: playlistError } = await supabase
+    .from('user_playlists').select('id, title, owner_id, is_shared').eq('id', id).single();
+  if (playlistError) throw playlistError;
+  const p = playlist as { id: string; title: string; owner_id: string; is_shared: boolean };
+  if (!p.is_shared) throw new Error('This playlist is not shared.');
+
+  const [{ data: rows, error: tracksError }, { data: owner, error: ownerError }] = await Promise.all([
+    supabase.from('user_playlist_tracks').select(`added_at, tracks (${TRACK_FIELDS})`).eq('playlist_id', id).order('added_at'),
+    supabase.from('profiles').select('display_name').eq('id', p.owner_id).maybeSingle(),
+  ]);
+  if (tracksError) throw tracksError;
+  if (ownerError) throw ownerError;
+
+  const tracks = ((rows ?? []) as unknown as { tracks: Track }[]).map((r) => r.tracks);
+  return { id: p.id, title: p.title, ownerName: (owner as { display_name: string } | null)?.display_name ?? 'A Nexa user', tracks };
 }
 
 const DUPLICATE_KEY = '23505';

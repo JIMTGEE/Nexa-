@@ -22,6 +22,11 @@ const CertificatePage = lazy(() => import('../features/learn/CertificatePage'));
 const MusicPage = lazy(() => import('../features/music/MusicPage'));
 const PlaylistPage = lazy(() => import('../features/music/PlaylistPage'));
 const MyPlaylistPage = lazy(() => import('../features/music/MyPlaylistPage'));
+const SharedPlaylistPage = lazy(() => import('../features/music/SharedPlaylistPage'));
+const PodcastsPage = lazy(() => import('../features/music/PodcastsPage'));
+const ShowPage = lazy(() => import('../features/music/ShowPage'));
+const AudiobooksPage = lazy(() => import('../features/music/AudiobooksPage'));
+const AudiobookPage = lazy(() => import('../features/music/AudiobookPage'));
 const NotificationsPage = lazy(() => import('../features/notifications/NotificationsPage'));
 const ProfilePage = lazy(() => import('../features/profile/ProfilePage'));
 
@@ -68,6 +73,11 @@ export default function App() {
             <Route path="music" element={<MusicPage />} />
             <Route path="music/playlists/:id" element={<PlaylistPage />} />
             <Route path="music/my/:id" element={<MyPlaylistPage />} />
+            <Route path="music/shared/:id" element={<SharedPlaylistPage />} />
+            <Route path="music/podcasts" element={<PodcastsPage />} />
+            <Route path="music/podcasts/:showSlug" element={<ShowPage />} />
+            <Route path="music/audiobooks" element={<AudiobooksPage />} />
+            <Route path="music/audiobooks/:bookSlug" element={<AudiobookPage />} />
             <Route path="games" element={<GamesPage />} />
             <Route path="games/goal-rush" element={<GoalRush />} />
             <Route path="learn" element={<LearnPage />} />

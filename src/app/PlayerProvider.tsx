@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Track } from '../services/music';
+import type { Playable } from '../services/playable';
 
 type PlayerState = {
-  queue: Track[];
+  queue: Playable[];
   index: number;
-  track: Track | null;
+  track: Playable | null;
   isPlaying: boolean;
   position: number;
   duration: number;
@@ -12,8 +12,10 @@ type PlayerState = {
 };
 
 type PlayerApi = PlayerState & {
-  /** Starts a queue at the given index (defaults to 0) — this is the only way tracks start playing. */
-  play: (queue: Track[], startIndex?: number) => void;
+  /** Starts a queue at the given index (defaults to 0), optionally resuming from a
+   *  saved position (defaults to 0) -- this is the only way playback starts. Works
+   *  for any Playable: a music track, a podcast episode, or an audiobook chapter. */
+  play: (queue: Playable[], startIndex?: number, startPosition?: number) => void;
   togglePlay: () => void;
   seek: (seconds: number) => void;
   next: () => void;
@@ -42,14 +44,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     audioRef.current.preload = 'metadata';
   }
 
-  const play = useCallback((queue: Track[], startIndex = 0) => {
+  const play = useCallback((queue: Playable[], startIndex = 0, startPosition = 0) => {
     const audio = audioRef.current;
     if (!audio || queue.length === 0) return;
     const index = Math.max(0, Math.min(startIndex, queue.length - 1));
     const track = queue[index];
-    setState((s) => ({ ...s, queue, index, track, position: 0, isPlaying: true }));
+    setState((s) => ({ ...s, queue, index, track, position: startPosition, isPlaying: true }));
     audio.src = track.playback_reference;
-    audio.currentTime = 0;
+    audio.currentTime = startPosition;
     void audio.play().catch(() => setState((s) => ({ ...s, isPlaying: false })));
   }, []);
 

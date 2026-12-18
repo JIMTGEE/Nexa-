@@ -234,6 +234,19 @@ button.icon-btn:hover { color: var(--text); background: color-mix(in srgb, var(-
 .lesson-nav { display: flex; gap: .75rem; }
 .lesson-nav button { flex: 1; }
 
+/* Music sub-nav: Songs / Podcasts / Audiobooks pills atop the three hub pages */
+.subnav { display: flex; gap: .5rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+.subnav-pill {
+  padding: .5rem 1rem; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface); font-weight: 600; font-size: .85rem; color: var(--muted);
+}
+.subnav-pill.active { background: var(--coral); color: #fff; border-color: var(--coral); }
+
+/* Playlist sharing */
+.share-box { padding: .9rem 1rem; margin-bottom: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.share-link-row { display: flex; align-items: center; gap: .5rem; margin-top: .4rem; }
+.share-link { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font-size: .8rem; padding: .4rem .6rem; background: var(--bg); border-radius: var(--radius); }
+
 /* Courses: list rows with inline status icons, a final-quiz entry, certificates */
 .course-row-title { display: flex; align-items: center; gap: .4rem; }
 .course-cert-icon { color: var(--amber); flex-shrink: 0; }

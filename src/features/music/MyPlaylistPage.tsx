@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Pencil, Play, Trash2, X } from 'lucide-react';
+import { Check, Copy, Pencil, Play, Share2, Trash2, X } from 'lucide-react';
 import { usePlayer } from '../../app/PlayerProvider';
 import {
-  deleteMyPlaylist, getMyPlaylist, removeTrackFromMyPlaylist, renameMyPlaylist,
+  deleteMyPlaylist, getMyPlaylist, removeTrackFromMyPlaylist, renameMyPlaylist, setPlaylistShared,
   type UserPlaylist,
 } from '../../services/music';
 
@@ -16,6 +16,8 @@ export default function MyPlaylistPage() {
   const [renaming, setRenaming] = useState(false);
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   function load() {
     return getMyPlaylist(id).then((p) => { setPlaylist(p); setTitle(p.title); });
@@ -52,6 +54,22 @@ export default function MyPlaylistPage() {
     catch { setError('Could not remove that track.'); await load().catch(() => {}); }
   }
 
+  async function onToggleShare() {
+    if (!playlist) return;
+    const next = !playlist.isShared;
+    setSharing(true);
+    try { await setPlaylistShared(playlist.id, next); setPlaylist({ ...playlist, isShared: next }); setCopied(false); }
+    catch { setError('Could not change sharing for this playlist.'); }
+    finally { setSharing(false); }
+  }
+
+  async function onCopyLink() {
+    if (!playlist) return;
+    const url = `${window.location.origin}/music/shared/${playlist.id}`;
+    try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); }
+    catch { setError('Could not copy the link — you can select and copy it instead.'); }
+  }
+
   if (error && !playlist) {
     return (
       <section>
@@ -76,12 +94,29 @@ export default function MyPlaylistPage() {
       ) : (
         <div className="playlist-head">
           <h1>{playlist.title}</h1>
+          <button
+            className="icon-btn" aria-label={playlist.isShared ? 'Stop sharing playlist' : 'Share playlist'}
+            aria-pressed={playlist.isShared} disabled={sharing} onClick={() => void onToggleShare()}
+          >
+            <Share2 aria-hidden="true" size={18} />
+          </button>
           <button className="icon-btn" aria-label="Rename playlist" onClick={() => setRenaming(true)}>
             <Pencil aria-hidden="true" size={18} />
           </button>
           <button className="icon-btn" aria-label="Delete playlist" disabled={busy} onClick={() => void onDelete()}>
             <Trash2 aria-hidden="true" size={18} />
           </button>
+        </div>
+      )}
+      {playlist.isShared && (
+        <div className="share-box">
+          <p className="card-sub">Anyone signed in to Nexa can view this playlist (not edit it) with this link:</p>
+          <div className="share-link-row">
+            <code className="share-link">{`${window.location.origin}/music/shared/${playlist.id}`}</code>
+            <button className="icon-btn" aria-label="Copy share link" onClick={() => void onCopyLink()}>
+              {copied ? <Check aria-hidden="true" size={18} /> : <Copy aria-hidden="true" size={18} />}
+            </button>
+          </div>
         </div>
       )}
       {error && <p role="alert" className="error">{error}</p>}
