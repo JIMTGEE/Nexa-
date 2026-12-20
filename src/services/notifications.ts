@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase';
 
-export type NotificationKind = 'reaction' | 'comment' | 'follow' | 'message';
+export type NotificationKind = 'reaction' | 'comment' | 'follow' | 'message' | 'game_challenge' | 'game_turn' | 'game_result';
 
 export type NotificationRow = {
   id: string;
@@ -11,6 +11,7 @@ export type NotificationRow = {
   comment_id: string | null;
   conversation_id: string | null;
   reaction: string | null;
+  match_id: string | null;
   read_at: string | null;
   created_at: string;
 };
@@ -70,6 +71,9 @@ export function describeNotification(n: NotificationItem): string {
     case 'comment': return `${n.actor_name} commented on your post`;
     case 'follow': return `${n.actor_name} started following you`;
     case 'message': return `${n.actor_name} sent you a message`;
+    case 'game_challenge': return `${n.actor_name} challenged you to a game`;
+    case 'game_turn': return `It's your turn against ${n.actor_name}`;
+    case 'game_result': return `Your game with ${n.actor_name} is over`;
     default: return `${n.actor_name} did something`;
   }
 }

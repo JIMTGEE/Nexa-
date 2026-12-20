@@ -14,6 +14,9 @@ const ChatsPage = lazy(() => import('../features/chat/ChatsPage'));
 const ConversationPage = lazy(() => import('../features/chat/ConversationPage'));
 const GamesPage = lazy(() => import('../features/games/GamesPage'));
 const GoalRush = lazy(() => import('../features/games/GoalRush'));
+const ChallengesPage = lazy(() => import('../features/games/ChallengesPage'));
+const GameMatchPage = lazy(() => import('../features/games/GameMatchPage'));
+const SudokuPage = lazy(() => import('../features/games/SudokuPage'));
 const LearnPage = lazy(() => import('../features/learn/LearnPage'));
 const CoursePage = lazy(() => import('../features/learn/CoursePage'));
 const LessonPage = lazy(() => import('../features/learn/LessonPage'));
@@ -80,6 +83,9 @@ export default function App() {
             <Route path="music/audiobooks/:bookSlug" element={<AudiobookPage />} />
             <Route path="games" element={<GamesPage />} />
             <Route path="games/goal-rush" element={<GoalRush />} />
+            <Route path="games/challenges" element={<ChallengesPage />} />
+            <Route path="games/sudoku" element={<SudokuPage />} />
+            <Route path="games/match/:id" element={<GameMatchPage />} />
             <Route path="learn" element={<LearnPage />} />
             <Route path="learn/:courseSlug" element={<CoursePage />} />
             <Route path="learn/:courseSlug/lesson/:lessonSlug" element={<LessonPage />} />

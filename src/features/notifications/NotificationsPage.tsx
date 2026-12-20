@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, Heart, MessageCircle, UserPlus } from 'lucide-react';
+import { Bell, Gamepad2, Heart, MessageCircle, UserPlus } from 'lucide-react';
 import { useAuth } from '../../app/AuthProvider';
 import {
   describeNotification, listNotifications, markAllNotificationsRead, markNotificationRead,
@@ -23,6 +23,9 @@ function iconFor(kind: NotificationItem['kind']) {
     case 'comment': return MessageCircle;
     case 'follow': return UserPlus;
     case 'message': return MessageCircle;
+    case 'game_challenge':
+    case 'game_turn':
+    case 'game_result': return Gamepad2;
     default: return Bell;
   }
 }
@@ -31,6 +34,9 @@ function linkFor(n: NotificationItem, me: string): string {
   switch (n.kind) {
     case 'follow': return `/profile/${n.actor_id}`;
     case 'message': return n.conversation_id ? `/chats/${n.conversation_id}` : '/chats';
+    case 'game_challenge':
+    case 'game_turn':
+    case 'game_result': return n.match_id ? `/games/match/${n.match_id}` : '/games/challenges';
     case 'reaction':
     case 'comment':
     default: return `/profile/${me}`;

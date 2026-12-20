@@ -384,4 +384,49 @@ button.post-action:hover { color: var(--text); background: none; border: 0; }
 .profile-actions { display: flex; gap: .6rem; }
 .profile-actions button { width: auto; }
 
+/* Games: rewards, badges, challenges, chess, sudoku */
+.rewards-strip { display: flex; gap: .5rem; flex-wrap: wrap; margin: 0 0 1.1rem; }
+.rewards-pill {
+  display: inline-flex; align-items: center; gap: .35rem; padding: .4rem .8rem;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+  font-weight: 700; font-size: .85rem; color: var(--amber);
+}
+.badge-grid { list-style: none; padding: 0; margin: 0 0 1.1rem; display: flex; flex-wrap: wrap; gap: .5rem; }
+.badge-chip {
+  display: inline-flex; align-items: center; gap: .35rem; padding: .4rem .75rem;
+  background: color-mix(in srgb, var(--coral) 14%, var(--surface)); border: 1px solid var(--line);
+  border-radius: 999px; font-size: .8rem; font-weight: 600; color: var(--text);
+}
+.games-challenges-link { display: inline-flex; align-items: center; gap: .4rem; margin-bottom: 1.25rem; }
+.challenge-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.challenge-actions { display: flex; gap: .5rem; flex-shrink: 0; }
+.challenge-actions button { width: auto; }
+
+.chess-board {
+  display: grid; grid-template-columns: repeat(8, 1fr); max-width: 26rem; margin: 1rem auto;
+  border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
+}
+.chess-square {
+  aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+  font-size: 1.9rem; line-height: 1; border: 0; border-radius: 0; padding: 0; min-height: 0;
+}
+.chess-square.light { background: var(--surface); }
+.chess-square.dark { background: var(--surface-2); }
+.chess-square.selected { box-shadow: inset 0 0 0 3px var(--coral); }
+.chess-square.target { box-shadow: inset 0 0 0 3px var(--coral-light); }
+.chess-square:disabled { cursor: default; }
+.chess-moves { text-align: center; word-break: break-word; }
+
+.sudoku-grid {
+  display: grid; grid-template-columns: repeat(9, 1fr); max-width: 24rem; margin: 1rem auto;
+  border: 2px solid var(--line-soft); border-radius: var(--radius-sm); overflow: hidden;
+}
+.sudoku-cell {
+  aspect-ratio: 1; text-align: center; font: inherit; font-weight: 700; font-size: 1.1rem;
+  padding: 0; min-height: 0; border: 1px solid var(--line); border-radius: 0; background: var(--bg-soft);
+  color: var(--text);
+}
+.sudoku-cell.shade { background: var(--surface); }
+.sudoku-cell.given { color: var(--muted-2); background: var(--surface-2); }
+
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { MessageCircle } from 'lucide-react';
+import { Coins, MessageCircle, Sparkles } from 'lucide-react';
 import { useAuth } from '../../app/AuthProvider';
 import PollBlock from '../../components/PollBlock';
 import ReactionBar from '../../components/ReactionBar';
@@ -9,6 +9,7 @@ import {
   type ProfilePage as ProfileData, type ReactionKind, type UserPost,
 } from '../../services/social';
 import { startConversation } from '../../services/chat';
+import { getPlayerBadges, getPlayerRewards, type Badge, type PlayerRewards } from '../../services/rewards';
 
 export default function ProfilePage() {
   const { id } = useParams<{ id: string }>();
@@ -16,15 +17,17 @@ export default function ProfilePage() {
   const navigate = useNavigate();
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [posts, setPosts] = useState<UserPost[] | null>(null);
+  const [rewards, setRewards] = useState<PlayerRewards | null>(null);
+  const [badges, setBadges] = useState<Badge[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!id) return;
     let active = true;
-    setProfile(null); setPosts(null); setError(null);
-    Promise.all([getProfilePage(id), listUserPosts(id, me)])
-      .then(([p, userPosts]) => { if (active) { setProfile(p); setPosts(userPosts); } })
+    setProfile(null); setPosts(null); setRewards(null); setBadges(null); setError(null);
+    Promise.all([getProfilePage(id), listUserPosts(id, me), getPlayerRewards(id), getPlayerBadges(id)])
+      .then(([p, userPosts, r, b]) => { if (active) { setProfile(p); setPosts(userPosts); setRewards(r); setBadges(b); } })
       .catch(() => { if (active) setError('Could not load this profile.'); });
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -104,6 +107,20 @@ export default function ProfilePage() {
           </button>
           <button className="secondary" onClick={() => void message()}>Message</button>
         </div>
+      )}
+
+      {rewards && (
+        <div className="rewards-strip">
+          <span className="rewards-pill"><Coins size={16} aria-hidden="true" /> {rewards.coins}</span>
+          <span className="rewards-pill"><Sparkles size={16} aria-hidden="true" /> {rewards.xp} XP</span>
+        </div>
+      )}
+      {badges && badges.length > 0 && (
+        <ul className="badge-grid">
+          {badges.map((b) => (
+            <li key={b.code} className="badge-chip" title={b.description}>{b.name}</li>
+          ))}
+        </ul>
       )}
 
       <h2>Posts</h2>
