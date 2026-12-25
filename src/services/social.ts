@@ -12,6 +12,7 @@ export type PostMedia = { image_url: string | null; video_url: string | null; au
 export type FeedPost = {
   post_id: string; author_id: string; author_name: string; content: string; created_at: string;
   comment_count: number; reactions: ReactionSummary; poll: Poll | null;
+  authorAvatarUrl: string | null; authorVerified: boolean;
 } & PostMedia;
 export type UserPost = {
   post_id: string; content: string; created_at: string;
@@ -21,15 +22,27 @@ export type Comment = { comment_id: string; author_id: string; author_name: stri
 export type ProfilePage = {
   user_id: string; display_name: string; follower_count: number; following_count: number;
   followed_by_me: boolean; follows_me: boolean;
+  avatarUrl: string | null; bannerUrl: string | null; bio: string | null; skills: string[]; verified: boolean;
 };
 
 const DUPLICATE_KEY = '23505';
 const IMAGE_BUCKET = 'post-images';
 const MEDIA_BUCKET = 'post-media';
+export const AVATAR_BUCKET = 'avatars';
+export const BANNER_BUCKET = 'profile-banners';
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
 export const REACTION_KINDS: ReactionKind[] = ['love', 'funny', 'fire', 'respect', 'insightful'];
+
+/** Both buckets are public (same shape as post-images), so a stored path converts
+ *  straight to a permanent URL -- no signed-URL round trip needed. */
+export function avatarUrl(path: string | null | undefined): string | null {
+  return path ? supabase.storage.from(AVATAR_BUCKET).getPublicUrl(path).data.publicUrl : null;
+}
+export function bannerUrl(path: string | null | undefined): string | null {
+  return path ? supabase.storage.from(BANNER_BUCKET).getPublicUrl(path).data.publicUrl : null;
+}
 
 /** list_feed/list_user_posts don't carry media paths, reactions, or poll data --
  *  posts_read, post_reactions_read, poll_options_read and poll_votes_read (all
@@ -93,10 +106,29 @@ async function enrichPosts<T extends { post_id: string }>(
   });
 }
 
+/** list_feed doesn't carry author avatar/verified either, for the same reason
+ *  media/reactions/poll data don't (see enrichPosts above) -- profiles_read
+ *  already lets this be selected directly and merged in by author_id. */
+async function mergeAuthors<T extends { author_id: string }>(
+  rows: T[],
+): Promise<(T & { authorAvatarUrl: string | null; authorVerified: boolean })[]> {
+  if (rows.length === 0) return [];
+  const authorIds = Array.from(new Set(rows.map((r) => r.author_id)));
+  const { data, error } = await supabase.from('profiles').select('id, avatar_path, verified').in('id', authorIds);
+  if (error) throw error;
+  type AuthorRow = { id: string; avatar_path: string | null; verified: boolean };
+  const byId = new Map((data ?? []).map((p) => [(p as AuthorRow).id, p as AuthorRow]));
+  return rows.map((r) => {
+    const a = byId.get(r.author_id);
+    return { ...r, authorAvatarUrl: avatarUrl(a?.avatar_path ?? null), authorVerified: a?.verified ?? false };
+  });
+}
+
 export async function listFeed(me: string, before?: string): Promise<FeedPost[]> {
   const { data, error } = await supabase.rpc('list_feed', { p_limit: 20, p_before: before ?? null });
   if (error) throw error;
-  return enrichPosts((data ?? []) as Omit<FeedPost, keyof PostMedia | 'reactions' | 'poll'>[], me);
+  const rows = (data ?? []) as Omit<FeedPost, keyof PostMedia | 'reactions' | 'poll' | 'authorAvatarUrl' | 'authorVerified'>[];
+  return mergeAuthors(await enrichPosts(rows, me));
 }
 
 export async function setReaction(postId: string, userId: string, reaction: ReactionKind): Promise<void> {
@@ -192,15 +224,25 @@ export async function listUserPosts(userId: string, me: string): Promise<UserPos
   return enrichPosts((data ?? []) as Omit<UserPost, keyof PostMedia | 'reactions' | 'poll'>[], me);
 }
 
+type ProfileExtra = { avatar_path: string | null; banner_path: string | null; bio: string | null; skills: string[] | null; verified: boolean };
+
 export async function getProfilePage(userId: string): Promise<ProfilePage | null> {
-  const [{ data, error }, { data: followsMe, error: followsMeError }] = await Promise.all([
+  const [{ data, error }, { data: followsMe, error: followsMeError }, { data: extra, error: extraError }] = await Promise.all([
     supabase.rpc('get_profile_page', { p_user: userId }),
     supabase.rpc('follows_me', { p_target: userId }),
+    supabase.from('profiles').select('avatar_path, banner_path, bio, skills, verified').eq('id', userId).maybeSingle(),
   ]);
   if (error) throw error;
   if (followsMeError) throw followsMeError;
-  const row = (data ?? [])[0] as Omit<ProfilePage, 'follows_me'> | undefined;
-  return row ? { ...row, follows_me: Boolean(followsMe) } : null;
+  if (extraError) throw extraError;
+  const row = (data ?? [])[0] as Omit<ProfilePage, 'follows_me' | 'avatarUrl' | 'bannerUrl' | 'bio' | 'skills' | 'verified'> | undefined;
+  if (!row) return null;
+  const e = (extra ?? null) as ProfileExtra | null;
+  return {
+    ...row, follows_me: Boolean(followsMe),
+    avatarUrl: avatarUrl(e?.avatar_path), bannerUrl: bannerUrl(e?.banner_path),
+    bio: e?.bio ?? null, skills: e?.skills ?? [], verified: e?.verified ?? false,
+  };
 }
 
 export async function follow(followerId: string, followedId: string): Promise<void> {

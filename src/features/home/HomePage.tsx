@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { BarChart3, Image as ImageIcon, MessageCircle, Music2, Plus, Send, Video, X } from 'lucide-react';
+import { BadgeCheck, BarChart3, Image as ImageIcon, MessageCircle, Music2, Plus, Send, Video, X } from 'lucide-react';
 import { useAuth } from '../../app/AuthProvider';
 import PollBlock from '../../components/PollBlock';
 import ReactionBar from '../../components/ReactionBar';
@@ -266,9 +266,16 @@ function PostCard({
   return (
     <li className="post-card">
       <div className="post-head">
-        <span className="post-avatar" aria-hidden="true">{post.author_name.charAt(0).toUpperCase()}</span>
+        {post.authorAvatarUrl ? (
+          <img className="post-avatar post-avatar-img" src={post.authorAvatarUrl} alt="" />
+        ) : (
+          <span className="post-avatar" aria-hidden="true">{post.author_name.charAt(0).toUpperCase()}</span>
+        )}
         <div>
-          <Link to={`/profile/${post.author_id}`} className="post-author">{post.author_name}</Link>
+          <Link to={`/profile/${post.author_id}`} className="post-author">
+            {post.author_name}
+            {post.authorVerified && <BadgeCheck className="verified-badge" size={15} aria-label="Verified" />}
+          </Link>
           <p className="post-time">{timeAgo(post.created_at)}</p>
         </div>
       </div>

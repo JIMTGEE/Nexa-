@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { messageBody } from '../lib/validation';
+import { avatarUrl } from './social';
 
 export type MessageMedia = {
   image_url: string | null; video_url: string | null; audio_url: string | null;
@@ -13,7 +14,7 @@ type MessageRow = {
 export type Message = { id: string; conversation_id: string; sender_id: string; body: string; created_at: string } & MessageMedia;
 export type ConversationSummary = { conversation_id: string; other_user_id: string; other_name: string; updated_at: string };
 export type Cursor = { created_at: string; id: string };
-export type Person = { id: string; display_name: string; following?: boolean };
+export type Person = { id: string; display_name: string; following?: boolean; avatarUrl?: string | null };
 
 const PAGE = 30;
 const DUPLICATE_KEY = '23505';
@@ -30,13 +31,23 @@ export async function listConversations(): Promise<ConversationSummary[]> {
   return data ?? [];
 }
 
-/** Empty query browses everyone (newest accounts first); a typed name searches. */
+/** Empty query browses everyone (newest accounts first); a typed name searches.
+ *  list_people doesn't carry avatars (same reasoning as everywhere else in this
+ *  round), so they're merged in with a direct profiles select. */
 export async function listPeople(query: string): Promise<Person[]> {
   const q = query.trim();
   const { data, error } = await supabase.rpc('list_people', { p_query: q.length >= 2 ? q : null, p_limit: 30 });
   if (error) throw error;
-  return ((data ?? []) as { user_id: string; display_name: string; followed_by_me: boolean }[])
-    .map((p) => ({ id: p.user_id, display_name: p.display_name, following: p.followed_by_me }));
+  const rows = (data ?? []) as { user_id: string; display_name: string; followed_by_me: boolean }[];
+  if (rows.length === 0) return [];
+  const { data: avatarRows, error: avatarError } = await supabase
+    .from('profiles').select('id, avatar_path').in('id', rows.map((r) => r.user_id));
+  if (avatarError) throw avatarError;
+  const pathById = new Map((avatarRows ?? []).map((p) => [(p as { id: string }).id, (p as { avatar_path: string | null }).avatar_path]));
+  return rows.map((p) => ({
+    id: p.user_id, display_name: p.display_name, following: p.followed_by_me,
+    avatarUrl: avatarUrl(pathById.get(p.user_id)),
+  }));
 }
 
 export async function startConversation(otherUserId: string): Promise<string> {

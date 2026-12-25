@@ -25,6 +25,7 @@ export type QuizQuestion = { prompt: string; options: string[] };
 export type Quiz = { id: string; title: string; passingScore: number; questions: QuizQuestion[] };
 export type QuizResult = { score: number; passed: boolean; certificateCode: string | null };
 export type Certificate = { code: string; holderName: string; courseTitle: string; issuedAt: string };
+export type CertificateSummary = { code: string; courseTitle: string; issuedAt: string };
 
 /** Course list for the Learn home: each course's lesson progress and certificate
  *  status for the signed-in learner, built from a few bulk queries (the same
@@ -190,4 +191,22 @@ export async function getCertificate(code: string): Promise<Certificate | null> 
     courseTitle: (course as { title: string } | null)?.title ?? 'a Nexa course',
     issuedAt: row.issued_at,
   };
+}
+
+/** Feeds the "Courses" part of the profile page's combined Achievements section
+ *  -- same certificates_read_any policy as getCertificate, so this works for
+ *  anyone's profile, not just the signed-in learner's own. */
+export async function listCertificates(userId: string): Promise<CertificateSummary[]> {
+  const { data, error } = await supabase
+    .from('certificates').select('certificate_code, issued_at, course_id').eq('user_id', userId).order('issued_at', { ascending: false });
+  if (error) throw error;
+  const rows = (data ?? []) as { certificate_code: string; issued_at: string; course_id: string }[];
+  if (rows.length === 0) return [];
+  const { data: courseRows, error: courseError } = await supabase
+    .from('courses').select('id, title').in('id', Array.from(new Set(rows.map((r) => r.course_id))));
+  if (courseError) throw courseError;
+  const titleById = new Map((courseRows ?? []).map((c) => [(c as { id: string }).id, (c as { title: string }).title]));
+  return rows.map((r) => ({
+    code: r.certificate_code, courseTitle: titleById.get(r.course_id) ?? 'a Nexa course', issuedAt: r.issued_at,
+  }));
 }

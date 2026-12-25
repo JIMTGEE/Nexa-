@@ -32,6 +32,7 @@ const AudiobooksPage = lazy(() => import('../features/music/AudiobooksPage'));
 const AudiobookPage = lazy(() => import('../features/music/AudiobookPage'));
 const NotificationsPage = lazy(() => import('../features/notifications/NotificationsPage'));
 const ProfilePage = lazy(() => import('../features/profile/ProfilePage'));
+const FollowListPage = lazy(() => import('../features/profile/FollowListPage'));
 
 const TABS = [
   ['/', 'Home', HomeIcon], ['/chats', 'Chats', MessageCircle], ['/music', 'Music', MusicIcon],
@@ -93,6 +94,8 @@ export default function App() {
             <Route path="certificates/:code" element={<CertificatePage />} />
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="profile/:id" element={<ProfilePage />} />
+            <Route path="profile/:id/followers" element={<FollowListPage />} />
+            <Route path="profile/:id/following" element={<FollowListPage />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
