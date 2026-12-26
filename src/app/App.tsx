@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { GraduationCap, Home as HomeIcon, Gamepad2, MessageCircle, Music as MusicIcon, Settings as SettingsIcon } from 'lucide-react';
 import { AuthProvider, useAuth } from './AuthProvider';
 import { PlayerProvider } from './PlayerProvider';
@@ -39,6 +39,19 @@ const TABS = [
   ['/games', 'Games', Gamepad2], ['/learn', 'Learn', GraduationCap], ['/settings', 'Settings', SettingsIcon],
 ] as const;
 
+/** Keying by pathname forces this wrapper to remount on every navigation, which
+ *  replays its CSS entrance animation -- a lightweight page-transition with no
+ *  extra dependency (route-in, defined in global.css, is inert under
+ *  prefers-reduced-motion like every other animation in this app). */
+function RouteTransition() {
+  const location = useLocation();
+  return (
+    <div key={location.pathname} className="route-transition">
+      <Suspense fallback={<p className="status" role="status">Loading…</p>}><Outlet /></Suspense>
+    </div>
+  );
+}
+
 function Shell() {
   const { session, loading } = useAuth();
   if (loading) return <p className="status" role="status">Loading…</p>;
@@ -48,7 +61,7 @@ function Shell() {
       <PlayerProvider>
         <NotificationsBell />
         <main id="main">
-          <Suspense fallback={<p className="status" role="status">Loading…</p>}><Outlet /></Suspense>
+          <RouteTransition />
         </main>
         <NowPlayingBar />
         <nav aria-label="Main" className="tabs">
